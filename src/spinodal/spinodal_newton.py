@@ -211,9 +211,24 @@ def spinodal_curve_newton(
             tol,
             max_iter,
         )
+        if result is None and x_guess_low != x_init_low:
+            # warm start failed — retry from original initial guess
+            result = spinodal_at_temperature(
+                dbf,
+                components,
+                phase_name,
+                comp_name,
+                float(T),
+                P,
+                x_init_low,
+                dep_component,
+                fd_eps,
+                tol,
+                max_iter,
+            )
         if result is not None:
             x_low[i] = result
-            x_guess_low = result  # warm start: carry solution to next T
+            x_guess_low = result
 
         result = spinodal_at_temperature(
             dbf,
@@ -228,6 +243,21 @@ def spinodal_curve_newton(
             tol,
             max_iter,
         )
+        if result is None and x_guess_high != x_init_high:
+            # warm start failed — retry from original initial guess
+            result = spinodal_at_temperature(
+                dbf,
+                components,
+                phase_name,
+                comp_name,
+                float(T),
+                P,
+                x_init_high,
+                dep_component,
+                fd_eps,
+                tol,
+                max_iter,
+            )
         if result is not None:
             x_high[i] = result
             x_guess_high = result

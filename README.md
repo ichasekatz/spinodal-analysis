@@ -1,8 +1,8 @@
 # spinodal analysis
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
-[![tests](https://github.com/ichasekatz/spinodal/actions/workflows/tests.yml/badge.svg)](https://github.com/ichasekatz/spinodal/actions/workflows/tests.yml)
-[![lint](https://github.com/ichasekatz/spinodal/actions/workflows/lint.yml/badge.svg)](https://github.com/ichasekatz/spinodal/actions/workflows/lint.yml)
+[![tests](https://github.com/ichasekatz/spinodal-analysis/actions/workflows/tests.yml/badge.svg)](https://github.com/ichasekatz/spinodal-analysis/actions/workflows/tests.yml)
+[![lint](https://github.com/ichasekatz/spinodal-analysis/actions/workflows/lint.yml/badge.svg)](https://github.com/ichasekatz/spinodal-analysis/actions/workflows/lint.yml)
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.XXXXXXX.svg)](https://doi.org/10.5281/zenodo.XXXXXXX)
 
 CALPHAD spinodal decomposition analysis via the Jansson analytical chemical Hessian.
@@ -12,9 +12,9 @@ Computes the chemical Hessian H[i,j] = d(μ_i − μ_dep)/dx_j using pycalphad's
 simplex space, and maps spinodal boundaries in binary and multicomponent alloy systems.
 Supports both chemical and coherent spinodals (with elastic energy corrections).
 
-[Report a Bug](https://github.com/ichasekatz/spinodal/issues/new?labels=bug) ·
-[Request a Feature](https://github.com/ichasekatz/spinodal/issues/new?labels=enhancement) ·
-[Documentation](https://ichasekatz.github.io/spinodal)
+[Report a Bug](https://github.com/ichasekatz/spinodal-analysis/issues/new?labels=bug) ·
+[Request a Feature](https://github.com/ichasekatz/spinodal-analysis/issues/new?labels=enhancement) ·
+[Documentation](https://ichasekatz.github.io/spinodal-analysis)
 
 ## Features
 
@@ -38,7 +38,7 @@ and sync the environment — all dependencies, including the required
 that exposes `fixed_component_differential`, are installed automatically.
 
 ```bash
-git clone https://github.com/ichasekatz/spinodal.git
+git clone https://github.com/ichasekatz/spinodal-analysis.git
 cd spinodal
 uv sync
 ```
@@ -81,8 +81,8 @@ See [`LICENSE`](LICENSE) for details.
 
 If you use `spinodal` in published work, please cite:
 
-> Katz, C. (2026). *spinodal: CALPHAD spinodal decomposition analysis via Jansson
-> chemical Hessian*. GitHub. https://github.com/ichasekatz/spinodal.
+> Katz, C. (2026). *spinodal-analysis: CALPHAD spinodal decomposition analysis via Jansson
+> chemical Hessian*. GitHub. https://github.com/ichasekatz/spinodal-analysis.
 > DOI: 10.5281/zenodo.XXXXXXX
 
 ```bibtex
@@ -90,7 +90,7 @@ If you use `spinodal` in published work, please cite:
   author    = {Katz, Chase},
   title     = {spinodal: CALPHAD spinodal decomposition analysis via Jansson chemical Hessian},
   year      = {2026},
-  url       = {https://github.com/ichasekatz/spinodal},
+  url       = {https://github.com/ichasekatz/spinodal-analysis},
   doi       = {10.5281/zenodo.XXXXXXX},
   version   = {0.1.0},
 }
