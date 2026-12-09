@@ -76,8 +76,7 @@ def compute_lambda1_grid(
         for j, T in enumerate(T_arr):
             conds = {pv.T: T, pv.P: _P, pv.X("CU"): float(x)}
             try:
-                H, _, _ = chemical_hessian(dbf, _COMPS, _PHASE, conds,
-                                           dep_component="CO")
+                H, _, _ = chemical_hessian(dbf, _COMPS, _PHASE, conds, dep_component="CO")
                 grid[i, j] = float(H[0, 0])
             except (EquilibriumConvergenceError, SpinodallHessianError):
                 pass
@@ -86,8 +85,7 @@ def compute_lambda1_grid(
     return grid
 
 
-def save_csv(x_cu_arr: np.ndarray, T_arr: np.ndarray,
-             grid: np.ndarray, path: Path) -> None:
+def save_csv(x_cu_arr: np.ndarray, T_arr: np.ndarray, grid: np.ndarray, path: Path) -> None:
     """Write full 2D Hessian grid to CSV.
 
     Args:
@@ -109,8 +107,7 @@ def save_csv(x_cu_arr: np.ndarray, T_arr: np.ndarray,
     print(f"  Saved {path.name}")
 
 
-def plot_contour(x_cu_arr: np.ndarray, T_arr: np.ndarray,
-                 grid: np.ndarray, path: Path) -> None:
+def plot_contour(x_cu_arr: np.ndarray, T_arr: np.ndarray, grid: np.ndarray, path: Path) -> None:
     """Plot λ₁(x_Cu, T) contour map and save.
 
     Args:
@@ -139,8 +136,7 @@ def plot_contour(x_cu_arr: np.ndarray, T_arr: np.ndarray,
     TC_Co = 1396.0
     x_co_arr = 1.0 - x_cu_arr
     TC_alloy = x_co_arr * TC_Co  # linear approximation
-    ax.plot(TC_alloy, x_cu_arr, "g--", lw=1.4,
-            label=r"TC$_{\mathrm{alloy}}$ ≈ $x_{\mathrm{Co}} \times 1396$ K")
+    ax.plot(TC_alloy, x_cu_arr, "g--", lw=1.4, label=r"TC$_{\mathrm{alloy}}$ ≈ $x_{\mathrm{Co}} \times 1396$ K")
 
     ax.set_xlabel("Temperature (K)", fontsize=11)
     ax.set_ylabel(r"$x_{\mathrm{Cu}}$", fontsize=11)
@@ -151,9 +147,9 @@ def plot_contour(x_cu_arr: np.ndarray, T_arr: np.ndarray,
         fontsize=10,
     )
     ax.legend(fontsize=9, loc="upper right")
-    ax.text(0.02, 0.02,
-            "Kubista & Vrestal 2000 (CoCu-00Kub-LB.tdb)",
-            transform=ax.transAxes, fontsize=8, color="grey", style="italic")
+    ax.text(
+        0.02, 0.02, "Kubista & Vrestal 2000 (CoCu-00Kub-LB.tdb)", transform=ax.transAxes, fontsize=8, color="grey", style="italic"
+    )
     fig.tight_layout()
     fig.savefig(path, dpi=200, bbox_inches="tight")
     plt.close(fig)
@@ -176,7 +172,7 @@ def main() -> None:
 
     grid = compute_lambda1_grid(dbf, x_cu_arr, T_arr)
     n_ok = np.isfinite(grid).sum()
-    print(f"  {n_ok}/{total} converged ({100*n_ok/total:.1f}%)")
+    print(f"  {n_ok}/{total} converged ({100 * n_ok / total:.1f}%)")
 
     _DATA_DIR.mkdir(parents=True, exist_ok=True)
     save_csv(x_cu_arr, T_arr, grid, _DATA_DIR / "A3_diagnostic_hessian.csv")
@@ -196,12 +192,11 @@ def main() -> None:
         sign_changes = []
         for j in range(len(T_arr) - 1):
             if np.isfinite(row[j]) and np.isfinite(row[j + 1]) and row[j] < 0 < row[j + 1]:
-                    T_sp = float(T_arr[j]) + (T_arr[j + 1] - T_arr[j]) * (-row[j]) / (row[j + 1] - row[j])
-                    sign_changes.append(T_sp)
+                T_sp = float(T_arr[j]) + (T_arr[j + 1] - T_arr[j]) * (-row[j]) / (row[j + 1] - row[j])
+                sign_changes.append(T_sp)
         ratio = max(len(sign_changes), 0)
         if ratio > 1:
-            print(f"  x_Cu={x:.3f}: TC_alloy≈{TC_a:.0f} K, "
-                  f"multiple λ₁=0 crossings at T≈{[f'{t:.0f}' for t in sign_changes]}")
+            print(f"  x_Cu={x:.3f}: TC_alloy≈{TC_a:.0f} K, multiple λ₁=0 crossings at T≈{[f'{t:.0f}' for t in sign_changes]}")
         elif ratio == 1:
             print(f"  x_Cu={x:.3f}: TC_alloy≈{TC_a:.0f} K, spinodal T≈{sign_changes[0]:.0f} K")
 

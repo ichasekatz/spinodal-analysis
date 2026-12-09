@@ -120,9 +120,7 @@ def _build_single_phase_state(
         prescribed_sum = sum(
             site_fracs[j]
             for j, var in enumerate(pyr_variables)
-            if int(str(var).split(",")[1]) == dep_sublat
-            and j != dep_i
-            and str(var).split(",")[-1].rstrip(")").upper() != "VA"
+            if int(str(var).split(",")[1]) == dep_sublat and j != dep_i and str(var).split(",")[-1].rstrip(")").upper() != "VA"
         )
         site_fracs[dep_i] = max(0.0, 1.0 - prescribed_sum)
 

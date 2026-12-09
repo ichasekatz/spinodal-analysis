@@ -57,7 +57,7 @@ def _result(label: str, status: str, detail: str = "") -> None:
 
 def _hard_exit_if_failed() -> None:
     if _failures:
-        print(f"\n{'='*60}")
+        print(f"\n{'=' * 60}")
         print(f"HARD FAIL — {len(_failures)} check(s) failed:")
         for f in _failures:
             print(f"  ✗ {f}")
@@ -66,6 +66,7 @@ def _hard_exit_if_failed() -> None:
 
 # ── A1: G_mix values ──────────────────────────────────────────────────────────
 
+
 def check_a1() -> None:
     """A1: G_mix values are physically meaningful (not near machine epsilon)."""
     rows = _load_csv("A1_gibbs_energy_data")
@@ -73,8 +74,7 @@ def check_a1() -> None:
         _result("A1 G_mix", FAIL, "A1_gibbs_energy_data.csv not found — run gen_presentation_binary.py first")
         return
 
-    g_vals = [float(r["G_mix_J_mol"]) for r in rows
-              if r.get("G_mix_J_mol", "nan").lower() not in ("nan", "")]
+    g_vals = [float(r["G_mix_J_mol"]) for r in rows if r.get("G_mix_J_mol", "nan").lower() not in ("nan", "")]
     if not g_vals:
         _result("A1 G_mix", FAIL, "no finite G_mix values")
         return
@@ -83,18 +83,17 @@ def check_a1() -> None:
     max_abs = float(np.max(np.abs(g_arr)))
 
     if max_abs < 1e-10:
-        _result("A1 G_mix", FAIL,
-                f"max |G_mix| = {max_abs:.2e} J/mol — machine epsilon (calculate() bug)")
+        _result("A1 G_mix", FAIL, f"max |G_mix| = {max_abs:.2e} J/mol — machine epsilon (calculate() bug)")
         return
     if max_abs < 0.01:
-        _result("A1 G_mix", FAIL,
-                f"max |G_mix| = {max_abs:.2e} J/mol — suspiciously small (<0.01 J/mol)")
+        _result("A1 G_mix", FAIL, f"max |G_mix| = {max_abs:.2e} J/mol — suspiciously small (<0.01 J/mol)")
         return
 
     _result("A1 G_mix", PASS, f"max |G_mix| = {max_abs:.1f} J/mol, n={len(g_arr)}")
 
 
 # ── A2: Spinodal/binodal ordering ─────────────────────────────────────────────
+
 
 def check_a2() -> None:
     """A2: Spinodal T ≤ binodal T; no mirrored branch."""
@@ -103,12 +102,9 @@ def check_a2() -> None:
         _result("A2 spinodal≤binodal", FAIL, "A2_spinodal_binodal_data.csv not found — run gen_presentation_binary.py first")
         return
 
-    sp_left = [(float(r["x_Zn"]), float(r["T_K"]))
-               for r in rows if r.get("curve_type") == "spinodal_left"]
-    sp_right = [(float(r["x_Zn"]), float(r["T_K"]))
-                for r in rows if r.get("curve_type") == "spinodal_right"]
-    bino_alpha = [(float(r["x_Zn"]), float(r["T_K"]))
-                  for r in rows if r.get("curve_type") == "binodal_alpha"]
+    sp_left = [(float(r["x_Zn"]), float(r["T_K"])) for r in rows if r.get("curve_type") == "spinodal_left"]
+    sp_right = [(float(r["x_Zn"]), float(r["T_K"])) for r in rows if r.get("curve_type") == "spinodal_right"]
+    bino_alpha = [(float(r["x_Zn"]), float(r["T_K"])) for r in rows if r.get("curve_type") == "binodal_alpha"]
 
     if sp_left and sp_right:
         x_left_set = {round(x, 3) for x, _ in sp_left}
@@ -116,8 +112,7 @@ def check_a2() -> None:
         x_mirror = {round(1.0 - x, 3) for x in x_left_set}
         overlap = x_mirror & x_right_set
         if overlap:
-            _result("A2 no-mirror", FAIL,
-                    f"mirrored compositions: {sorted(overlap)[:5]}")
+            _result("A2 no-mirror", FAIL, f"mirrored compositions: {sorted(overlap)[:5]}")
             return
 
     violations = 0
@@ -128,15 +123,14 @@ def check_a2() -> None:
             if abs(x_key - x_sp) < 0.03 and t_sp > bino_t[x_key] + 2.0:
                 violations += 1
     if violations:
-        _result("A2 spinodal≤binodal", FAIL,
-                f"{violations} spinodal T > binodal T violations")
+        _result("A2 spinodal≤binodal", FAIL, f"{violations} spinodal T > binodal T violations")
         return
 
-    _result("A2 spinodal≤binodal", PASS,
-            f"left={len(sp_left)}, right={len(sp_right)}, bino_pts={len(bino_alpha)}")
+    _result("A2 spinodal≤binodal", PASS, f"left={len(sp_left)}, right={len(sp_right)}, bino_pts={len(bino_alpha)}")
 
 
 # ── A3: Co-Cu two-branch spinodal ─────────────────────────────────────────────
+
 
 def check_a3() -> None:
     """A3: Spinodal data present; diagnostic CSV covers fold region at x_Cu≈0.16."""
@@ -145,11 +139,9 @@ def check_a3() -> None:
         _result("A3 spinodal data", FAIL, "A3_cocu_spinodal_data.csv not found — run gen_presentation_binary.py first")
         return
 
-    valid = [r for r in sp_rows
-             if r.get("T_spinodal_K", "").lower() not in ("nan", "")]
+    valid = [r for r in sp_rows if r.get("T_spinodal_K", "").lower() not in ("nan", "")]
     if len(valid) < 10:
-        _result("A3 spinodal data", FAIL,
-                f"only {len(valid)} valid points (expected ≥10)")
+        _result("A3 spinodal data", FAIL, f"only {len(valid)} valid points (expected ≥10)")
         return
     _result("A3 spinodal data", PASS, f"{len(valid)} spinodal points")
 
@@ -160,30 +152,29 @@ def check_a3() -> None:
         return
 
     # At x_Cu=0.16, there should be a row marked converged
-    fold_rows = [r for r in diag_rows
-                 if abs(float(r["x_Cu"]) - 0.16) < 0.005
-                 and int(r["converged"]) == 1]
+    fold_rows = [r for r in diag_rows if abs(float(r["x_Cu"]) - 0.16) < 0.005 and int(r["converged"]) == 1]
     if not fold_rows:
-        _result("A3 fold diagnostic", FAIL,
-                "no converged points at x_Cu≈0.16 in diagnostic grid")
+        _result("A3 fold diagnostic", FAIL, "no converged points at x_Cu≈0.16 in diagnostic grid")
         return
 
     # Verify the fold: at x_Cu=0.16, λ₁ should be both + and − across T range
-    l1_at_fold = [float(r["lambda1_J_mol"]) for r in fold_rows
-                  if r.get("lambda1_J_mol", "nan").lower() != "nan"]
+    l1_at_fold = [float(r["lambda1_J_mol"]) for r in fold_rows if r.get("lambda1_J_mol", "nan").lower() != "nan"]
     has_neg = any(v < 0 for v in l1_at_fold)
     has_pos = any(v > 0 for v in l1_at_fold)
     if has_neg and has_pos:
-        _result("A3 fold diagnostic", PASS,
-                f"fold confirmed at x_Cu≈0.16: λ₁ changes sign across T range "
-                f"({sum(1 for v in l1_at_fold if v<0)} neg, "
-                f"{sum(1 for v in l1_at_fold if v>0)} pos points)")
+        _result(
+            "A3 fold diagnostic",
+            PASS,
+            f"fold confirmed at x_Cu≈0.16: λ₁ changes sign across T range "
+            f"({sum(1 for v in l1_at_fold if v < 0)} neg, "
+            f"{sum(1 for v in l1_at_fold if v > 0)} pos points)",
+        )
     else:
-        _result("A3 fold diagnostic", FAIL,
-                f"fold not confirmed: has_neg={has_neg}, has_pos={has_pos}")
+        _result("A3 fold diagnostic", FAIL, f"fold not confirmed: has_neg={has_neg}, has_pos={has_pos}")
 
 
 # ── A5: Analytical vs FD residuals ────────────────────────────────────────────
+
 
 def check_a5() -> None:
     """A5: Analytical |G2| residual < FD |G2| residual."""
@@ -222,19 +213,17 @@ def check_a5() -> None:
 
     g2_a, g2_fd = _g2("analytical"), _g2("fd")
     if np.isnan(g2_a) or np.isnan(g2_fd):
-        _result("A5 CP accuracy", FAIL,
-                f"|G2| values NaN: analytical={g2_a}, fd={g2_fd}")
+        _result("A5 CP accuracy", FAIL, f"|G2| values NaN: analytical={g2_a}, fd={g2_fd}")
         return
 
     if g2_a >= g2_fd:
-        _result("A5 CP accuracy", FAIL,
-                f"|G2| analytical={g2_a:.3e} ≥ fd={g2_fd:.3e}")
+        _result("A5 CP accuracy", FAIL, f"|G2| analytical={g2_a:.3e} ≥ fd={g2_fd:.3e}")
         return
-    _result("A5 CP accuracy", PASS,
-            f"|G2| analytical={g2_a:.3e} < fd={g2_fd:.3e} ({g2_fd/g2_a:.0f}× improvement)")
+    _result("A5 CP accuracy", PASS, f"|G2| analytical={g2_a:.3e} < fd={g2_fd:.3e} ({g2_fd / g2_a:.0f}× improvement)")
 
 
 # ── B1: Composition validity and eigenvalue sign consistency ──────────────────
+
 
 def _build_full_simplex_grid(step: float = 0.05) -> list[tuple[float, float, float, float]]:
     """Enumerate all quaternary Hf-Nb-Ti-V compositions at given step (each component ≥ step)."""
@@ -271,8 +260,7 @@ def check_b1_grid() -> None:
             proj_fails += 1
 
     if sum_fails or neg_fails or proj_fails:
-        _result("B1 simplex grid", FAIL,
-                f"sum_fails={sum_fails}, neg_fails={neg_fails}, proj_fails={proj_fails}")
+        _result("B1 simplex grid", FAIL, f"sum_fails={sum_fails}, neg_fails={neg_fails}, proj_fails={proj_fails}")
         return
     _result("B1 simplex grid", PASS, f"{len(grid)} compositions all valid")
 
@@ -301,22 +289,24 @@ def check_b1_csv() -> None:
         total_checked += 1
 
     if mismatch:
-        _result("B1 eigenvalue CSV", FAIL,
-                f"{mismatch}/{total_checked} rows: n_chem_neg ≠ count(λ<0)")
+        _result("B1 eigenvalue CSV", FAIL, f"{mismatch}/{total_checked} rows: n_chem_neg ≠ count(λ<0)")
         return
-    _result("B1 eigenvalue CSV", PASS,
-            f"{total_checked} rows checked; n_chem_neg consistent with eigenvalues")
+    _result("B1 eigenvalue CSV", PASS, f"{total_checked} rows checked; n_chem_neg consistent with eigenvalues")
 
 
 # ── B1-B2 consistency ─────────────────────────────────────────────────────────
+
 
 def check_b1_b2_consistency() -> None:
     """B1-B2: n_chem_neg sign agrees with λ₁ in B2 at same composition and T."""
     b1_rows = _load_csv("B1_stability_map_data")
     b2_rows = _load_csv("B2_eigenvalues_data")
     if not b1_rows or not b2_rows:
-        _result("B1-B2 consistency", FAIL,
-                f"B1_stability_map_data.csv={bool(b1_rows)}, B2_eigenvalues_data.csv={bool(b2_rows)} — run gen_presentation_hfnbtiv.py first")
+        _result(
+            "B1-B2 consistency",
+            FAIL,
+            f"B1_stability_map_data.csv={bool(b1_rows)}, B2_eigenvalues_data.csv={bool(b2_rows)} — run gen_presentation_hfnbtiv.py first",
+        )
         return
 
     # Build B2 lookup: (comp_label, nearest_T) → lambda1_chem
@@ -342,7 +332,8 @@ def check_b1_b2_consistency() -> None:
         # Find matching B1 rows at 600, 800, 1000 K
         for T_query in (600.0, 800.0, 1000.0):
             b1_match = [
-                r for r in b1_rows
+                r
+                for r in b1_rows
                 if abs(float(r.get("T_K", "0")) - T_query) < 1.0
                 and abs(float(r.get("x_hf", "0")) - xhf) < 0.001
                 and abs(float(r.get("x_nb", "0")) - xnb) < 0.001
@@ -374,14 +365,13 @@ def check_b1_b2_consistency() -> None:
         _result("B1-B2 consistency", FAIL, "no matching (comp, T) pairs found between B1 and B2 CSVs")
         return
     if mismatches:
-        _result("B1-B2 consistency", FAIL,
-                f"{mismatches}/{checks} pairs: sign(λ₁) disagrees between B1 and B2")
+        _result("B1-B2 consistency", FAIL, f"{mismatches}/{checks} pairs: sign(λ₁) disagrees between B1 and B2")
         return
-    _result("B1-B2 consistency", PASS,
-            f"{checks} (comp, T) pairs checked — B1 n_neg sign agrees with B2 λ₁")
+    _result("B1-B2 consistency", PASS, f"{checks} (comp, T) pairs checked — B1 n_neg sign agrees with B2 λ₁")
 
 
 # ── B2: Eigenvector continuity ────────────────────────────────────────────────
+
 
 def check_b2_eigvec() -> None:
     """B2: No abrupt eigenvector orientation flip between consecutive T points."""
@@ -391,16 +381,19 @@ def check_b2_eigvec() -> None:
         return
 
     from collections import defaultdict
+
     by_comp: dict[str, list] = defaultdict(list)
     for r in rows:
         label = r.get("composition_label", "")
         try:
             T = float(r["T_K"])
-            evec = np.array([
-                float(r.get("evec0_hf", "nan")),
-                float(r.get("evec0_nb", "nan")),
-                float(r.get("evec0_ti", "nan")),
-            ])
+            evec = np.array(
+                [
+                    float(r.get("evec0_hf", "nan")),
+                    float(r.get("evec0_nb", "nan")),
+                    float(r.get("evec0_ti", "nan")),
+                ]
+            )
         except (ValueError, KeyError):
             continue
         if np.all(np.isfinite(evec)):
@@ -417,14 +410,13 @@ def check_b2_eigvec() -> None:
                 flips += 1
 
     if flips:
-        _result("B2 eigvec continuity", FAIL,
-                f"{flips}/{total_steps} consecutive-T eigenvector sign flips (dot<-0.5)")
+        _result("B2 eigvec continuity", FAIL, f"{flips}/{total_steps} consecutive-T eigenvector sign flips (dot<-0.5)")
         return
-    _result("B2 eigvec continuity", PASS,
-            f"{total_steps} steps checked, no orientation flips")
+    _result("B2 eigvec continuity", PASS, f"{total_steps} steps checked, no orientation flips")
 
 
 # ── B3: G''' sign continuity ──────────────────────────────────────────────────
+
 
 def check_b3() -> None:
     """B3: No G''' sign discontinuity > 100× median magnitude jump."""
@@ -456,17 +448,20 @@ def check_b3() -> None:
             continue
         ratio = float(np.max(jumps)) / median_mag
         if ratio > 100.0:
-            _result(f"B3 G''' continuity ({stem})", FAIL,
-                    f"max jump = {ratio:.0f}× median G'''")
+            _result(f"B3 G''' continuity ({stem})", FAIL, f"max jump = {ratio:.0f}× median G'''")
         else:
-            _result(f"B3 G''' continuity ({stem})", PASS,
-                    f"max jump = {ratio:.1f}× median G'''")
+            _result(f"B3 G''' continuity ({stem})", PASS, f"max jump = {ratio:.1f}× median G'''")
 
     if not checked_any:
-        _result("B3 G''' continuity", FAIL, "no G3 CSVs found (B3_G3_directional_data.csv or A4_G3_data.csv) — run gen_presentation_hfnbtiv.py and gen_presentation_binary.py first")
+        _result(
+            "B3 G''' continuity",
+            FAIL,
+            "no G3 CSVs found (B3_G3_directional_data.csv or A4_G3_data.csv) — run gen_presentation_hfnbtiv.py and gen_presentation_binary.py first",
+        )
 
 
 # ── Main ──────────────────────────────────────────────────────────────────────
+
 
 def main() -> None:
     """Run all checks; exit 1 on any FAIL."""
@@ -499,7 +494,7 @@ def main() -> None:
     check_b3()
     _hard_exit_if_failed()
 
-    print(f"\n{'='*60}")
+    print(f"\n{'=' * 60}")
     print("All checks passed.")
 
 

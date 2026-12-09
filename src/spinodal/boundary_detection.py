@@ -101,18 +101,24 @@ def spinodal_boundary_binary(
         x_hi = float(comp_values[k + 1])
         try:
             x_sp = brentq(
-                _eig, x_lo, x_hi,
-                xtol=xtol, rtol=_BRENT_RTOL, maxiter=_BRENT_MAXITER,
+                _eig,
+                x_lo,
+                x_hi,
+                xtol=xtol,
+                rtol=_BRENT_RTOL,
+                maxiter=_BRENT_MAXITER,
             )
         except ValueError:
             continue
-        crossings.append({
-            "x_boundary": float(x_sp),
-            "comp_name": comp_name,
-            "eigenvalue_at_boundary": float(_eig(x_sp)),
-            "sign_left": int(np.sign(e_left)),
-            "sign_right": int(np.sign(e_right)),
-        })
+        crossings.append(
+            {
+                "x_boundary": float(x_sp),
+                "comp_name": comp_name,
+                "eigenvalue_at_boundary": float(_eig(x_sp)),
+                "sign_left": int(np.sign(e_left)),
+                "sign_right": int(np.sign(e_right)),
+            }
+        )
 
     return crossings
 
@@ -163,8 +169,12 @@ def spinodal_temperature_binary(
         return None
     try:
         T_sp = brentq(
-            _eig, T_lo, T_hi,
-            xtol=xtol, rtol=_BRENT_RTOL, maxiter=_BRENT_MAXITER,
+            _eig,
+            T_lo,
+            T_hi,
+            xtol=xtol,
+            rtol=_BRENT_RTOL,
+            maxiter=_BRENT_MAXITER,
         )
         return float(T_sp)
     except ValueError:
@@ -238,19 +248,25 @@ def spinodal_boundary_along_path(
 
         try:
             t_sp = brentq(
-                _eig_on_segment, 0.0, 1.0,
-                xtol=xtol, rtol=_BRENT_RTOL, maxiter=_BRENT_MAXITER,
+                _eig_on_segment,
+                0.0,
+                1.0,
+                xtol=xtol,
+                rtol=_BRENT_RTOL,
+                maxiter=_BRENT_MAXITER,
             )
         except ValueError:
             continue
 
         comp_sp = {key: (1 - t_sp) * c_left[key] + t_sp * c_right[key] for key in keys}
-        crossings.append({
-            "t_boundary": float(t_sp),
-            "composition": comp_sp,
-            "eigenvalue_at_boundary": float(_eig_on_segment(t_sp)),
-            "path_index_left": k,
-            "path_index_right": k + 1,
-        })
+        crossings.append(
+            {
+                "t_boundary": float(t_sp),
+                "composition": comp_sp,
+                "eigenvalue_at_boundary": float(_eig_on_segment(t_sp)),
+                "path_index_left": k,
+                "path_index_right": k + 1,
+            }
+        )
 
     return crossings

@@ -40,6 +40,18 @@ from spinodal.third_order import (
     hessian_eigenvalue_derivative,
 )
 
+try:
+    from pycalphad.core.minimizer import fixed_component_second_differential as _fcd2  # type: ignore[import-not-found]  # noqa: F401
+
+    _HAS_SECOND_DIFF = True
+except ImportError:
+    _HAS_SECOND_DIFF = False
+
+requires_second_diff = pytest.mark.skipif(
+    not _HAS_SECOND_DIFF,
+    reason="fixed_component_second_differential not available in this pycalphad build",
+)
+
 # ── Nonsymmetric model fixtures ───────────────────────────────────────────────
 
 _L0_nonsym = 20_000.0
@@ -61,9 +73,7 @@ PARAMETER G(LIQUID,A,B;1) 298.15 {_L1_nonsym:.5E}; 6000 N !
 
 def _load_nonsym_database() -> Database:
     """Load a nonsymmetric Redlich-Kister binary (L0=20000, L1=-5000)."""
-    with tempfile.NamedTemporaryFile(
-        mode="w", suffix=".tdb", delete=False, dir=Path(tempfile.gettempdir())
-    ) as fh:
+    with tempfile.NamedTemporaryFile(mode="w", suffix=".tdb", delete=False, dir=Path(tempfile.gettempdir())) as fh:
         fh.write(_tdb_nonsym)
     return Database(fh.name)
 
@@ -76,7 +86,7 @@ def _analytical_g3_nonsym(x_b: float, T: float) -> float:
 
     G''' = RT[-1/x^2 + 1/(1-x)^2] + 12*L1
     """
-    return gas_constant * T * (-1.0 / x_b**2 + 1.0 / (1.0 - x_b)**2) + 12.0 * _L1_nonsym
+    return gas_constant * T * (-1.0 / x_b**2 + 1.0 / (1.0 - x_b) ** 2) + 12.0 * _L1_nonsym
 
 
 def _analytical_g3(x_b: float, T: float) -> float:
@@ -123,21 +133,16 @@ class TestChemicalHessianDerivative:
     def test_scalar_matches_analytical(self, dbf, x_b: float, T: float) -> None:
         """C[0,0,0] matches the analytical G''' = RT[-1/x^2 + 1/(1-x)^2]."""
         conds = _conds(x_b, T)
-        C, indep, dep = chemical_hessian_derivative(
-            dbf, _components, _phase_name, conds
-        )
+        C, indep, dep = chemical_hessian_derivative(dbf, _components, _phase_name, conds)
 
         assert C.shape == (1, 1, 1), f"Expected (1,1,1) C tensor; got {C.shape}"
         C_num = float(C[0, 0, 0])
         C_ana = _analytical_g3(x_b, T)
 
         # Both values should have the same sign — zero-crossing at x=0.5.
-        assert np.sign(C_num) == np.sign(C_ana), (
-            f"Sign mismatch at x_B={x_b}, T={T}: C_num={C_num:.1f}, C_ana={C_ana:.1f}"
-        )
+        assert np.sign(C_num) == np.sign(C_ana), f"Sign mismatch at x_B={x_b}, T={T}: C_num={C_num:.1f}, C_ana={C_ana:.1f}"
         assert abs(C_num - C_ana) / abs(C_ana) < 0.01, (
-            f"x_B={x_b}, T={T}: relative error "
-            f"{abs(C_num - C_ana)/abs(C_ana):.2e} > 1%"
+            f"x_B={x_b}, T={T}: relative error {abs(C_num - C_ana) / abs(C_ana):.2e} > 1%"
         )
 
     def test_antisymmetry_around_xc(self, dbf) -> None:
@@ -146,49 +151,31 @@ class TestChemicalHessianDerivative:
         for x_b in [0.2, 0.3, 0.4]:
             conds_lo = _conds(x_b, T)
             conds_hi = _conds(1.0 - x_b, T)
-            C_lo, _, _ = chemical_hessian_derivative(
-                dbf, _components, _phase_name, conds_lo
-            )
-            C_hi, _, _ = chemical_hessian_derivative(
-                dbf, _components, _phase_name, conds_hi
-            )
-            assert float(C_lo[0, 0, 0]) == pytest.approx(
-                -float(C_hi[0, 0, 0]), rel=0.01
-            ), f"Antisymmetry violated at x_B={x_b}"
+            C_lo, _, _ = chemical_hessian_derivative(dbf, _components, _phase_name, conds_lo)
+            C_hi, _, _ = chemical_hessian_derivative(dbf, _components, _phase_name, conds_hi)
+            assert float(C_lo[0, 0, 0]) == pytest.approx(-float(C_hi[0, 0, 0]), rel=0.01), f"Antisymmetry violated at x_B={x_b}"
 
     def test_zero_at_xc(self, dbf) -> None:
         """G'''(x=0.5) ≈ 0 by symmetry of the regular solution."""
         T = 800.0
-        C, _, _ = chemical_hessian_derivative(
-            dbf, _components, _phase_name, _conds(0.5, T)
-        )
+        C, _, _ = chemical_hessian_derivative(dbf, _components, _phase_name, _conds(0.5, T))
         # Tolerance: allow up to 0.01 × |RT| (numerical FD noise near exact zero).
         tol = 0.01 * gas_constant * T
-        assert abs(float(C[0, 0, 0])) < tol, (
-            f"C[0,0,0] = {float(C[0,0,0]):.3f} J/mol at x=0.5 (expected ≈ 0)"
-        )
+        assert abs(float(C[0, 0, 0])) < tol, f"C[0,0,0] = {float(C[0, 0, 0]):.3f} J/mol at x=0.5 (expected ≈ 0)"
 
     def test_indep_component_list(self, dbf) -> None:
         """chemical_hessian_derivative returns the same indep_components as chemical_hessian."""
         conds = _conds(0.3, 800.0)
-        _, indep_H, dep_H = chemical_hessian(
-            dbf, _components, _phase_name, conds
-        )
-        _, indep_C, dep_C = chemical_hessian_derivative(
-            dbf, _components, _phase_name, conds
-        )
+        _, indep_H, dep_H = chemical_hessian(dbf, _components, _phase_name, conds)
+        _, indep_C, dep_C = chemical_hessian_derivative(dbf, _components, _phase_name, conds)
         assert indep_C == indep_H
         assert dep_C == dep_H
 
     def test_custom_step(self, dbf) -> None:
         """Results with a custom h are consistent with the default for smooth G'''."""
         conds = _conds(0.35, 750.0)
-        C_def, _, _ = chemical_hessian_derivative(
-            dbf, _components, _phase_name, conds
-        )
-        C_cst, _, _ = chemical_hessian_derivative(
-            dbf, _components, _phase_name, conds, h=5e-5
-        )
+        C_def, _, _ = chemical_hessian_derivative(dbf, _components, _phase_name, conds)
+        C_cst, _, _ = chemical_hessian_derivative(dbf, _components, _phase_name, conds, h=5e-5)
         assert abs(float(C_def[0, 0, 0]) - float(C_cst[0, 0, 0])) / abs(float(C_def[0, 0, 0])) < 0.02
 
 
@@ -197,17 +184,13 @@ class TestDirectionalThirdDerivative:
 
     def test_binary_scalar_matches_entry(self, dbf) -> None:
         """For a binary, C[v, v, v] with v=[1] equals C[0,0,0]."""
-        C, _, _ = chemical_hessian_derivative(
-            dbf, _components, _phase_name, _conds(0.3, 800.0)
-        )
+        C, _, _ = chemical_hessian_derivative(dbf, _components, _phase_name, _conds(0.3, 800.0))
         v_dir = np.array([1.0])
         assert directional_third_derivative(C, v_dir) == pytest.approx(float(C[0, 0, 0]))
 
     def test_scaling(self, dbf) -> None:
         """C[alpha*v, alpha*v, alpha*v] = alpha^3 * C[v, v, v]."""
-        C, _, _ = chemical_hessian_derivative(
-            dbf, _components, _phase_name, _conds(0.3, 800.0)
-        )
+        C, _, _ = chemical_hessian_derivative(dbf, _components, _phase_name, _conds(0.3, 800.0))
         v_dir = np.array([1.0])
         alpha = 3.0
         assert directional_third_derivative(C, alpha * v_dir) == pytest.approx(
@@ -230,9 +213,7 @@ class TestHessianEigenvalueDerivative:
         # dλ/dx should match sign of G''' (negative for x_B < 0.5)
         C_ana = _analytical_g3(x_b, T)
         # G is 1×1 so the eigenvalue is H/2; d(eigenvalue)/dx = G'''/2
-        assert np.sign(dl[0]) == np.sign(C_ana), (
-            f"Sign of dλ/dx does not match sign of G''' at x={x_b}"
-        )
+        assert np.sign(dl[0]) == np.sign(C_ana), f"Sign of dλ/dx does not match sign of G''' at x={x_b}"
 
     def test_binary_matches_finite_difference(self, dbf) -> None:
         """hessian_eigenvalue_derivative agrees with finite-difference of min_eigenvalue."""
@@ -253,8 +234,7 @@ class TestHessianEigenvalueDerivative:
         dl_fd = (min_eigenvalue(H_p) - min_eigenvalue(H_m)) / (2 * dx)
 
         assert dl_analytic == pytest.approx(dl_fd, rel=0.02), (
-            f"Eigenvalue derivative mismatch: analytic={dl_analytic:.1f}, "
-            f"FD={dl_fd:.1f} J/mol"
+            f"Eigenvalue derivative mismatch: analytic={dl_analytic:.1f}, FD={dl_fd:.1f} J/mol"
         )
 
 
@@ -264,7 +244,9 @@ class TestCriticalPointBinary:
     def test_finds_critical_point(self, dbf) -> None:
         """critical_point_binary returns a result within the search range."""
         result = critical_point_binary(
-            dbf, _components, _phase_name,
+            dbf,
+            _components,
+            _phase_name,
             T_range=(800.0, _t_critical * 1.3),
         )
         assert result is not None, "critical_point_binary returned None"
@@ -272,37 +254,38 @@ class TestCriticalPointBinary:
     def test_critical_temperature_near_analytical(self, dbf) -> None:
         """T_c matches the analytical T_c = Omega/(2R) within 5 K."""
         result = critical_point_binary(
-            dbf, _components, _phase_name,
+            dbf,
+            _components,
+            _phase_name,
             T_range=(800.0, _t_critical * 1.3),
         )
         assert result is not None
         x_c, T_c = result
         assert abs(T_c - _t_critical) < 5.0, (
-            f"T_c = {T_c:.2f} K, expected {_t_critical:.2f} K "
-            f"(error = {abs(T_c - _t_critical):.2f} K)"
+            f"T_c = {T_c:.2f} K, expected {_t_critical:.2f} K (error = {abs(T_c - _t_critical):.2f} K)"
         )
 
     def test_critical_composition_near_xc(self, dbf) -> None:
         """x_c ≈ 0.5 for the symmetric regular solution."""
         result = critical_point_binary(
-            dbf, _components, _phase_name,
+            dbf,
+            _components,
+            _phase_name,
             T_range=(800.0, _t_critical * 1.3),
         )
         assert result is not None
         x_c, T_c = result
-        assert abs(x_c - 0.5) < 0.03, (
-            f"x_c = {x_c:.4f}, expected 0.5 (error = {abs(x_c - 0.5):.4f})"
-        )
+        assert abs(x_c - 0.5) < 0.03, f"x_c = {x_c:.4f}, expected 0.5 (error = {abs(x_c - 0.5):.4f})"
 
     def test_no_critical_point_above_range(self, dbf) -> None:
         """Returns None when both T_min and T_max are above T_c."""
         result = critical_point_binary(
-            dbf, _components, _phase_name,
+            dbf,
+            _components,
+            _phase_name,
             T_range=(_t_critical * 1.1, _t_critical * 1.5),
         )
-        assert result is None, (
-            "Expected None when search range is entirely above T_c"
-        )
+        assert result is None, "Expected None when search range is entirely above T_c"
 
     def test_hessian_zero_at_critical(self, dbf) -> None:
         """H is small near the returned critical point.
@@ -312,25 +295,25 @@ class TestCriticalPointBinary:
         T_c (1 K), where Workspace converges reliably and |H| is still small.
         """
         result = critical_point_binary(
-            dbf, _components, _phase_name,
+            dbf,
+            _components,
+            _phase_name,
             T_range=(800.0, _t_critical * 1.3),
         )
         assert result is not None
         x_c, T_c = result
         # Evaluate 1 K below T_c to avoid Workspace singularity at G''=0
-        H, _, _ = chemical_hessian(
-            dbf, _components, _phase_name, _conds(x_c, T_c - 1.0)
-        )
+        H, _, _ = chemical_hessian(dbf, _components, _phase_name, _conds(x_c, T_c - 1.0))
         # Tolerance: 1% of RT_c (numerical tolerance from T bisection ≈ 50 mK)
         tol = 0.01 * gas_constant * T_c
-        assert abs(float(H[0, 0])) < tol * 10, (
-            f"H(x_c, T_c-1K) = {float(H[0,0]):.1f} J/mol; expected ≈ 0"
-        )
+        assert abs(float(H[0, 0])) < tol * 10, f"H(x_c, T_c-1K) = {float(H[0, 0]):.1f} J/mol; expected ≈ 0"
 
     def test_third_derivative_zero_at_critical(self, dbf) -> None:
         """G'''(x_c, T_c) ≈ 0 at the critical point."""
         result = critical_point_binary(
-            dbf, _components, _phase_name,
+            dbf,
+            _components,
+            _phase_name,
             T_range=(800.0, _t_critical * 1.3),
         )
         assert result is not None
@@ -339,11 +322,11 @@ class TestCriticalPointBinary:
         tol = 0.01 * gas_constant * T_c  # 1% of RT_c
         # For a symmetric model G'''(x_c=0.5) = 0 exactly; numerical x_c ≈ 0.5.
         assert abs(C_ana) < tol * 50, (
-            f"G'''(x_c={x_c:.3f}, T_c={T_c:.1f}) = {C_ana:.1f} J/mol; "
-            f"expected ≈ 0 (tolerance {tol*50:.1f})"
+            f"G'''(x_c={x_c:.3f}, T_c={T_c:.1f}) = {C_ana:.1f} J/mol; expected ≈ 0 (tolerance {tol * 50:.1f})"
         )
 
 
+@requires_second_diff
 class TestAnalyticalThirdOrder:
     """Tests for chemical_hessian_derivative_analytical against FD and analytics.
 
@@ -366,20 +349,14 @@ class TestAnalyticalThirdOrder:
     def test_matches_analytical_g3(self, dbf, x_b: float, T: float) -> None:
         """Analytical C[0,0,0] matches exact G''' = RT[-1/x^2 + 1/(1-x)^2]."""
         conds = _conds(x_b, T)
-        C, indep, dep = chemical_hessian_derivative_analytical(
-            dbf, _components, _phase_name, conds
-        )
+        C, indep, dep = chemical_hessian_derivative_analytical(dbf, _components, _phase_name, conds)
 
         assert C.shape == (1, 1, 1), f"Expected (1,1,1); got {C.shape}"
         C_num = float(C[0, 0, 0])
         C_ana = _analytical_g3(x_b, T)
 
-        assert np.sign(C_num) == np.sign(C_ana), (
-            f"Sign mismatch at x={x_b}, T={T}: C_num={C_num:.1f}, C_ana={C_ana:.1f}"
-        )
-        assert abs(C_num - C_ana) / abs(C_ana) < 0.01, (
-            f"x={x_b}, T={T}: rel error {abs(C_num - C_ana)/abs(C_ana):.2e} > 1%"
-        )
+        assert np.sign(C_num) == np.sign(C_ana), f"Sign mismatch at x={x_b}, T={T}: C_num={C_num:.1f}, C_ana={C_ana:.1f}"
+        assert abs(C_num - C_ana) / abs(C_ana) < 0.01, f"x={x_b}, T={T}: rel error {abs(C_num - C_ana) / abs(C_ana):.2e} > 1%"
 
     @pytest.mark.parametrize(
         "x_b, T",
@@ -394,41 +371,28 @@ class TestAnalyticalThirdOrder:
         """Analytical C[0,0,0] agrees with FD reference to 2%."""
         conds = _conds(x_b, T)
         C_fd, _, _ = chemical_hessian_derivative(dbf, _components, _phase_name, conds)
-        C_an, _, _ = chemical_hessian_derivative_analytical(
-            dbf, _components, _phase_name, conds
-        )
+        C_an, _, _ = chemical_hessian_derivative_analytical(dbf, _components, _phase_name, conds)
 
         c_fd = float(C_fd[0, 0, 0])
         c_an = float(C_an[0, 0, 0])
         assert abs(c_an - c_fd) / abs(c_fd) < 0.02, (
-            f"x={x_b}, T={T}: analytical={c_an:.2f} FD={c_fd:.2f} "
-            f"rel={abs(c_an - c_fd)/abs(c_fd):.3e}"
+            f"x={x_b}, T={T}: analytical={c_an:.2f} FD={c_fd:.2f} rel={abs(c_an - c_fd) / abs(c_fd):.3e}"
         )
 
     def test_zero_at_xc(self, dbf) -> None:
         """Analytical C[0,0,0] ≈ 0 at x=0.5 (G''' = 0 by symmetry)."""
         T = 800.0
-        C, _, _ = chemical_hessian_derivative_analytical(
-            dbf, _components, _phase_name, _conds(0.5, T)
-        )
+        C, _, _ = chemical_hessian_derivative_analytical(dbf, _components, _phase_name, _conds(0.5, T))
         tol = 0.01 * gas_constant * T
-        assert abs(float(C[0, 0, 0])) < tol, (
-            f"Analytical C[0,0,0] = {float(C[0,0,0]):.3f} J/mol at x=0.5 (expected ≈ 0)"
-        )
+        assert abs(float(C[0, 0, 0])) < tol, f"Analytical C[0,0,0] = {float(C[0, 0, 0]):.3f} J/mol at x=0.5 (expected ≈ 0)"
 
     def test_antisymmetry(self, dbf) -> None:
         """G''' is antisymmetric around x=0.5 for the symmetric model."""
         T = 800.0
         for x_b in [0.2, 0.35]:
-            C_lo, _, _ = chemical_hessian_derivative_analytical(
-                dbf, _components, _phase_name, _conds(x_b, T)
-            )
-            C_hi, _, _ = chemical_hessian_derivative_analytical(
-                dbf, _components, _phase_name, _conds(1.0 - x_b, T)
-            )
-            assert float(C_lo[0, 0, 0]) == pytest.approx(
-                -float(C_hi[0, 0, 0]), rel=0.01
-            ), f"Antisymmetry violated at x={x_b}"
+            C_lo, _, _ = chemical_hessian_derivative_analytical(dbf, _components, _phase_name, _conds(x_b, T))
+            C_hi, _, _ = chemical_hessian_derivative_analytical(dbf, _components, _phase_name, _conds(1.0 - x_b, T))
+            assert float(C_lo[0, 0, 0]) == pytest.approx(-float(C_hi[0, 0, 0]), rel=0.01), f"Antisymmetry violated at x={x_b}"
 
     def test_no_fd_calls(self, monkeypatch, dbf) -> None:
         """chemical_hessian_derivative_analytical does NOT call chemical_hessian_derivative."""
@@ -444,13 +408,8 @@ class TestAnalyticalThirdOrder:
 
         monkeypatch.setattr(_mod, "chemical_hessian_derivative", _sentinel)
 
-        chemical_hessian_derivative_analytical(
-            dbf, _components, _phase_name, _conds(0.3, 700.0)
-        )
-        assert not called, (
-            "chemical_hessian_derivative_analytical called the FD method — "
-            "it must be fully analytical"
-        )
+        chemical_hessian_derivative_analytical(dbf, _components, _phase_name, _conds(0.3, 700.0))
+        assert not called, "chemical_hessian_derivative_analytical called the FD method — it must be fully analytical"
 
 
 class TestCriticalPointPolished:
@@ -459,7 +418,9 @@ class TestCriticalPointPolished:
     @pytest.fixture(scope="class")
     def cp_full(self, dbf):
         return critical_point_binary(
-            dbf, _components, _phase_name,
+            dbf,
+            _components,
+            _phase_name,
             T_range=(800.0, _t_critical * 1.3),
             full_output=True,
         )
@@ -489,29 +450,26 @@ class TestCriticalPointPolished:
         _, _, h_res, c_res = cp_full
         tol_h = 0.5
         tol_c = 10.0
-        assert abs(h_res) < tol_h and abs(c_res) < tol_c, (
-            f"Simultaneous residuals not satisfied: H={h_res:.4f}, G'''={c_res:.4f}"
-        )
+        assert abs(h_res) < tol_h and abs(c_res) < tol_c, f"Simultaneous residuals not satisfied: H={h_res:.4f}, G'''={c_res:.4f}"
 
     def test_temperature_accuracy_improved(self, cp_full) -> None:
         """Newton-polished T_c is within 0.1 K of analytical."""
         _, T_c, _, _ = cp_full
         assert abs(T_c - _t_critical) < 0.1, (
-            f"T_c = {T_c:.4f} K, analytical = {_t_critical:.4f} K, "
-            f"error = {abs(T_c - _t_critical):.4f} K"
+            f"T_c = {T_c:.4f} K, analytical = {_t_critical:.4f} K, error = {abs(T_c - _t_critical):.4f} K"
         )
 
     def test_composition_accuracy(self, cp_full) -> None:
         """Newton-polished x_c is within 0.001 of 0.5 (symmetric model)."""
         x_c, _, _, _ = cp_full
-        assert abs(x_c - 0.5) < 0.001, (
-            f"x_c = {x_c:.6f}, expected 0.5, error = {abs(x_c - 0.5):.6f}"
-        )
+        assert abs(x_c - 0.5) < 0.001, f"x_c = {x_c:.6f}, expected 0.5, error = {abs(x_c - 0.5):.6f}"
 
     def test_no_full_output_still_returns_pair(self, dbf) -> None:
         """full_output=False (default) returns a 2-tuple as before."""
         result = critical_point_binary(
-            dbf, _components, _phase_name,
+            dbf,
+            _components,
+            _phase_name,
             T_range=(800.0, _t_critical * 1.3),
         )
         assert result is not None and len(result) == 2
@@ -526,14 +484,10 @@ class TestRichardsonExtrapolation:
         """Richardson (4C(h) - C(2h))/3 beats raw C(h) for coarse h."""
         x_b, T = 0.3, 800.0
         conds = _conds(x_b, T)
-        ana = gas_constant * T * (-1.0 / x_b**2 + 1.0 / (1.0 - x_b)**2)
+        ana = gas_constant * T * (-1.0 / x_b**2 + 1.0 / (1.0 - x_b) ** 2)
 
-        C_h, _, _ = chemical_hessian_derivative(
-            dbf, _components, _phase_name, conds, h=self._h_coarse
-        )
-        C_2h, _, _ = chemical_hessian_derivative(
-            dbf, _components, _phase_name, conds, h=2.0 * self._h_coarse
-        )
+        C_h, _, _ = chemical_hessian_derivative(dbf, _components, _phase_name, conds, h=self._h_coarse)
+        C_2h, _, _ = chemical_hessian_derivative(dbf, _components, _phase_name, conds, h=2.0 * self._h_coarse)
         c_h = float(C_h[0, 0, 0])
         c_2h = float(C_2h[0, 0, 0])
         c_rich = (4.0 * c_h - c_2h) / 3.0
@@ -541,49 +495,33 @@ class TestRichardsonExtrapolation:
         err_raw = abs(c_h - ana) / abs(ana)
         err_rich = abs(c_rich - ana) / abs(ana)
 
-        assert err_rich < err_raw, (
-            f"Richardson not more accurate: raw={err_raw:.2e}, Richardson={err_rich:.2e}"
-        )
-        assert err_rich / err_raw < 0.1, (
-            f"Richardson improvement < 10×: raw={err_raw:.2e}, Richardson={err_rich:.2e}"
-        )
+        assert err_rich < err_raw, f"Richardson not more accurate: raw={err_raw:.2e}, Richardson={err_rich:.2e}"
+        assert err_rich / err_raw < 0.1, f"Richardson improvement < 10×: raw={err_raw:.2e}, Richardson={err_rich:.2e}"
 
     def test_richardson_absolute_accuracy(self, dbf) -> None:
         """Richardson result is within 0.1% of analytical G'''."""
         x_b, T = 0.3, 800.0
         conds = _conds(x_b, T)
-        ana = gas_constant * T * (-1.0 / x_b**2 + 1.0 / (1.0 - x_b)**2)
+        ana = gas_constant * T * (-1.0 / x_b**2 + 1.0 / (1.0 - x_b) ** 2)
 
-        C_h, _, _ = chemical_hessian_derivative(
-            dbf, _components, _phase_name, conds, h=self._h_coarse
-        )
-        C_2h, _, _ = chemical_hessian_derivative(
-            dbf, _components, _phase_name, conds, h=2.0 * self._h_coarse
-        )
+        C_h, _, _ = chemical_hessian_derivative(dbf, _components, _phase_name, conds, h=self._h_coarse)
+        C_2h, _, _ = chemical_hessian_derivative(dbf, _components, _phase_name, conds, h=2.0 * self._h_coarse)
         c_rich = (4.0 * float(C_h[0, 0, 0]) - float(C_2h[0, 0, 0])) / 3.0
 
         rel_err = abs(c_rich - ana) / abs(ana)
-        assert rel_err < 1e-3, (
-            f"Richardson relative error {rel_err:.2e} > 0.1% at x={x_b}, T={T}"
-        )
+        assert rel_err < 1e-3, f"Richardson relative error {rel_err:.2e} > 0.1% at x={x_b}, T={T}"
 
     def test_richardson_consistent_multiple_points(self, dbf) -> None:
         """Richardson improves accuracy at multiple (x, T) points."""
         test_cases = [(0.25, 750.0), (0.4, 850.0), (0.35, 700.0)]
         for x_b, T in test_cases:
             conds = _conds(x_b, T)
-            ana = gas_constant * T * (-1.0 / x_b**2 + 1.0 / (1.0 - x_b)**2)
-            C_h, _, _ = chemical_hessian_derivative(
-                dbf, _components, _phase_name, conds, h=self._h_coarse
-            )
-            C_2h, _, _ = chemical_hessian_derivative(
-                dbf, _components, _phase_name, conds, h=2.0 * self._h_coarse
-            )
+            ana = gas_constant * T * (-1.0 / x_b**2 + 1.0 / (1.0 - x_b) ** 2)
+            C_h, _, _ = chemical_hessian_derivative(dbf, _components, _phase_name, conds, h=self._h_coarse)
+            C_2h, _, _ = chemical_hessian_derivative(dbf, _components, _phase_name, conds, h=2.0 * self._h_coarse)
             c_rich = (4.0 * float(C_h[0, 0, 0]) - float(C_2h[0, 0, 0])) / 3.0
             rel_err = abs(c_rich - ana) / abs(ana)
-            assert rel_err < 1e-3, (
-                f"Richardson error {rel_err:.2e} > 0.1% at x={x_b}, T={T}"
-            )
+            assert rel_err < 1e-3, f"Richardson error {rel_err:.2e} > 0.1% at x={x_b}, T={T}"
 
 
 class TestNonsymmetricModel:
@@ -610,23 +548,16 @@ class TestNonsymmetricModel:
         c_num = float(C[0, 0, 0])
         c_ana = _analytical_g3_nonsym(x_b, T)
         rel_err = abs(c_num - c_ana) / abs(c_ana)
-        assert rel_err < 0.01, (
-            f"x={x_b}, T={T}: C_num={c_num:.2f}, C_ana={c_ana:.2f}, rel={rel_err:.2e}"
-        )
+        assert rel_err < 0.01, f"x={x_b}, T={T}: C_num={c_num:.2f}, C_ana={c_ana:.2f}, rel={rel_err:.2e}"
 
     def test_analytical_matches_nonsym(self, ns_dbf) -> None:
         """Analytical Jansson C[0,0,0] matches analytical G''' for nonsymmetric model."""
         x_b, T = 0.3, 700.0
         conds = {pv.T: T, pv.P: 101325.0, pv.X("B"): x_b}
-        C_an, _, _ = chemical_hessian_derivative_analytical(
-            ns_dbf, self._ns_components, self._ns_phase, conds
-        )
+        C_an, _, _ = chemical_hessian_derivative_analytical(ns_dbf, self._ns_components, self._ns_phase, conds)
         c_ana = _analytical_g3_nonsym(x_b, T)
         rel_err = abs(float(C_an[0, 0, 0]) - c_ana) / abs(c_ana)
-        assert rel_err < 0.01, (
-            f"Analytical Jansson vs exact: {float(C_an[0,0,0]):.2f} vs {c_ana:.2f}, "
-            f"rel={rel_err:.2e}"
-        )
+        assert rel_err < 0.01, f"Analytical Jansson vs exact: {float(C_an[0, 0, 0]):.2f} vs {c_ana:.2f}, rel={rel_err:.2e}"
 
     def test_dep_component_invariance(self, ns_dbf) -> None:
         """G''' magnitude is gauge-invariant: swapping dep component flips sign only.
@@ -655,7 +586,7 @@ class TestNonsymmetricModel:
         # They should be exact negatives: C_depA + C_depB ≈ 0
         total = float(C_depA[0, 0, 0]) + float(C_depB[0, 0, 0])
         assert abs(total) < abs(float(C_depA[0, 0, 0])) * 1e-3, (
-            f"dep=A: {float(C_depA[0,0,0]):.2f}, dep=B: {float(C_depB[0,0,0]):.2f}, sum={total:.4f}"
+            f"dep=A: {float(C_depA[0, 0, 0]):.2f}, dep=B: {float(C_depB[0, 0, 0]):.2f}, sum={total:.4f}"
         )
 
     def test_antisymmetry_broken_for_nonsym_model(self, ns_dbf) -> None:
@@ -711,11 +642,9 @@ class TestEigenvectorNormalization:
         for i in range(n):
             v = evecs[:, i]
             norm = float(v @ G @ v)
-            assert abs(norm - 1.0) < 1e-10, (
-                f"Eigenvector {i}: v^T G v = {norm:.12f} (expected 1.0)"
-            )
+            assert abs(norm - 1.0) < 1e-10, f"Eigenvector {i}: v^T G v = {norm:.12f} (expected 1.0)"
         assert abs(float(evecs[0, 0]) - 1.0 / np.sqrt(2.0)) < 1e-10, (
-            f"Binary eigenvector: v[0] = {float(evecs[0,0]):.10f}, expected 1/sqrt(2)"
+            f"Binary eigenvector: v[0] = {float(evecs[0, 0]):.10f}, expected 1/sqrt(2)"
         )
 
     @pytest.mark.parametrize("x_b, T", [(0.2, 500.0), (0.4, 800.0), (0.6, 700.0)])
@@ -727,9 +656,7 @@ class TestEigenvectorNormalization:
         for i in range(H.shape[0]):
             v = evecs[:, i]
             norm = float(v @ G @ v)
-            assert abs(norm - 1.0) < 1e-10, (
-                f"x={x_b}, T={T}, v_{i}: v^T G v = {norm:.12f}"
-            )
+            assert abs(norm - 1.0) < 1e-10, f"x={x_b}, T={T}, v_{i}: v^T G v = {norm:.12f}"
 
     def test_eigenvalue_gradient_matches_fd(self, dbf) -> None:
         """hessian_eigenvalue_derivative agrees with centred FD of min_eigenvalue."""
@@ -746,9 +673,7 @@ class TestEigenvectorNormalization:
         H_m, _, _ = chemical_hessian(dbf, _components, _phase_name, _conds(x_b - dx, T))
         dl_fd = (min_eigenvalue(H_p) - min_eigenvalue(H_m)) / (2.0 * dx)
 
-        assert dl_ana == pytest.approx(dl_fd, rel=0.02), (
-            f"dλ/dx: analytical={dl_ana:.4f}, FD={dl_fd:.4f}"
-        )
+        assert dl_ana == pytest.approx(dl_fd, rel=0.02), f"dλ/dx: analytical={dl_ana:.4f}, FD={dl_fd:.4f}"
 
     def test_nonsym_eigenvalue_gradient_matches_fd(self) -> None:
         """Eigenvalue gradient correct for nonsymmetric model (nontrivial v^T C v)."""
@@ -772,6 +697,4 @@ class TestEigenvectorNormalization:
         H_m, _, _ = chemical_hessian(ns_dbf, ns_comps, ns_phase, conds_m)
         dl_fd = (min_eigenvalue(H_p) - min_eigenvalue(H_m)) / (2.0 * dx)
 
-        assert dl_ana == pytest.approx(dl_fd, rel=0.02), (
-            f"Nonsym dλ/dx: analytical={dl_ana:.4f}, FD={dl_fd:.4f}"
-        )
+        assert dl_ana == pytest.approx(dl_fd, rel=0.02), f"Nonsym dλ/dx: analytical={dl_ana:.4f}, FD={dl_fd:.4f}"

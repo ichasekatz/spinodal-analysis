@@ -26,6 +26,18 @@ from spinodal.third_order import (
     chemical_hessian_derivative_analytical,
 )
 
+try:
+    from pycalphad.core.minimizer import fixed_component_second_differential as _fcd2  # type: ignore[import-not-found]  # noqa: F401
+
+    _HAS_SECOND_DIFF = True
+except ImportError:
+    _HAS_SECOND_DIFF = False
+
+requires_second_diff = pytest.mark.skipif(
+    not _HAS_SECOND_DIFF,
+    reason="fixed_component_second_differential not available in this pycalphad build",
+)
+
 _TEST_POINTS: list[tuple[float, float]] = [
     (0.2, 700.0),
     (0.3, 700.0),
@@ -50,6 +62,7 @@ def _time_fn(fn, n: int = _N_REPS) -> float:
     return timeit.timeit(fn, number=n) / n
 
 
+@requires_second_diff
 class TestBenchmark:
     """Benchmark: analytical vs FD third-order derivatives."""
 
@@ -64,10 +77,7 @@ class TestBenchmark:
         formulathird and the first-order site-fraction differentials. The
         speedup therefore reflects saving 2 Hessian evaluations per direction.
         """
-        print(
-            "\n[note] FD makes 2 extra equilibrium solves per direction; "
-            "analytical makes 1 second-order KKT solve instead."
-        )
+        print("\n[note] FD makes 2 extra equilibrium solves per direction; analytical makes 1 second-order KKT solve instead.")
 
     def test_timing_report(self, dbf) -> None:
         """Print a timing comparison table (no assertion — informational)."""
@@ -81,9 +91,7 @@ class TestBenchmark:
             rel = abs(float(C_an[0, 0, 0]) - float(C_fd[0, 0, 0])) / abs(float(C_fd[0, 0, 0]))
             rows.append((x_b, T, t_fd * 1e3, t_an * 1e3, t_fd / t_an, rel))
 
-        print(
-            f"\nBenchmark: analytical vs FD third-order derivatives ({_N_REPS} reps each)"
-        )
+        print(f"\nBenchmark: analytical vs FD third-order derivatives ({_N_REPS} reps each)")
         print(f"  {'x_B':>5}  {'T(K)':>5}  {'t_fd(ms)':>9}  {'t_ana(ms)':>9}  {'speedup':>7}  {'rel_err':>8}")
         for x_b, T, tfd, tan, sp, rel in rows:
             print(f"  {x_b:5.2f}  {T:5.0f}  {tfd:9.1f}  {tan:9.1f}  {sp:7.2f}  {rel:8.2e}")
@@ -99,10 +107,7 @@ class TestBenchmark:
             t_an = _time_fn(lambda: chemical_hessian_derivative_analytical(dbf, _components, _phase_name, c))
             speedups.append(t_fd / t_an)
         median_speedup = float(np.median(speedups))
-        assert median_speedup >= 0.5, (
-            f"Analytical method is more than 2× slower than FD "
-            f"(median speedup = {median_speedup:.2f})"
-        )
+        assert median_speedup >= 0.5, f"Analytical method is more than 2× slower than FD (median speedup = {median_speedup:.2f})"
 
     def test_numerical_agreement(self, dbf) -> None:
         """Analytical and FD results agree to 2% across all benchmark points."""
@@ -113,6 +118,4 @@ class TestBenchmark:
             c_fd = float(C_fd[0, 0, 0])
             c_an = float(C_an[0, 0, 0])
             rel = abs(c_an - c_fd) / abs(c_fd)
-            assert rel < 0.02, (
-                f"x={x_b}, T={T}: analytical={c_an:.2f}, FD={c_fd:.2f}, rel={rel:.3e} > 2%"
-            )
+            assert rel < 0.02, f"x={x_b}, T={T}: analytical={c_an:.2f}, FD={c_fd:.2f}, rel={rel:.3e} > 2%"

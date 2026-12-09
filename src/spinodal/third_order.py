@@ -110,9 +110,7 @@ def chemical_hessian_derivative(
     """
     step = _fd_h_default if h is None else h
 
-    H_ref, indep_components, dep_component = chemical_hessian(
-        dbf, components, phase_name, conds, dep_component=dep_component
-    )
+    H_ref, indep_components, dep_component = chemical_hessian(dbf, components, phase_name, conds, dep_component=dep_component)
     n = len(indep_components)
     C = np.zeros((n, n, n))
 
@@ -128,12 +126,8 @@ def chemical_hessian_derivative(
         conds_plus = {**conds, x_key: float(x_plus)}
         conds_minus = {**conds, x_key: float(x_minus)}
 
-        H_plus, _, _ = chemical_hessian(
-            dbf, components, phase_name, conds_plus, dep_component=dep_component
-        )
-        H_minus, _, _ = chemical_hessian(
-            dbf, components, phase_name, conds_minus, dep_component=dep_component
-        )
+        H_plus, _, _ = chemical_hessian(dbf, components, phase_name, conds_plus, dep_component=dep_component)
+        H_minus, _, _ = chemical_hessian(dbf, components, phase_name, conds_minus, dep_component=dep_component)
 
         C[:, :, k] = (H_plus - H_minus) / actual_step
 
@@ -175,19 +169,14 @@ def chemical_hessian_derivative_analytical(
     """
     from pycalphad.core.minimizer import fixed_component_second_differential
 
-    spec, state, compsets, effective_components = _build_single_phase_state(
-        dbf, components, phase_name, conds
-    )
+    spec, state, compsets, effective_components = _build_single_phase_state(dbf, components, phase_name, conds)
 
     nonvacant = [str(x) for x in compsets[0].phase_record.nonvacant_elements]
     comp_to_global = _component_global_index_map(effective_components)
     fixed_global_indices = _fixed_component_indices(conds, comp_to_global)
 
     if dep_component is None:
-        candidates = [
-            c for c in sorted(nonvacant)
-            if comp_to_global.get(c.upper()) not in fixed_global_indices
-        ]
+        candidates = [c for c in sorted(nonvacant) if comp_to_global.get(c.upper()) not in fixed_global_indices]
         dep_component = candidates[0]
 
     dep_component = dep_component.upper()
@@ -204,9 +193,7 @@ def chemical_hessian_derivative_analytical(
                 C[:, j, k] = C[:, k, j]  # symmetry in j, k
                 continue
             k_global = comp_to_global[comp_k.upper()]
-            delta2_mu, _, _ = fixed_component_second_differential(
-                spec, state, j_global, k_global
-            )
+            delta2_mu, _, _ = fixed_component_second_differential(spec, state, j_global, k_global)
             delta2_mu = np.asarray(delta2_mu, dtype=float)
             for i, comp_i in enumerate(indep_components):
                 i_global = comp_to_global[comp_i.upper()]
@@ -290,7 +277,7 @@ def _hessian_scalar_at(
     indep_name: str,
     x_b: float,
     T: float,
-    dep_component: str,
+    dep_component: str | None,
 ) -> float:
     """Return the scalar (1×1) chemical Hessian for a binary at (x, T).
 
@@ -311,9 +298,7 @@ def _hessian_scalar_at(
     """
     conds = {pv.T: float(T), pv.P: 101325.0, pv.X(indep_name): float(x_b)}
     try:
-        H, _, _ = chemical_hessian(
-            dbf, components, phase_name, conds, dep_component=dep_component
-        )
+        H, _, _ = chemical_hessian(dbf, components, phase_name, conds, dep_component=dep_component)
         return float(H[0, 0])
     except Exception:
         return np.nan
@@ -370,9 +355,7 @@ def _third_deriv_scalar_analytical(
     """
     try:
         conds = {pv.T: T, pv.P: 101325.0, pv.X(indep_name): x_b, pv.N: 1.0}
-        C, _, _ = chemical_hessian_derivative_analytical(
-            dbf, components, phase_name, conds, dep_component=dep_component
-        )
+        C, _, _ = chemical_hessian_derivative_analytical(dbf, components, phase_name, conds, dep_component=dep_component)
         val = float(C[0, 0, 0])
         return val if np.isfinite(val) else float("nan")
     except Exception:
@@ -452,12 +435,7 @@ def critical_point_binary(
     T_scan = np.linspace(T_range[1], T_range[0], n_T)  # high → low
 
     def _n_crossings(T: float) -> int:
-        vals = np.array([
-            _hessian_scalar_at(
-                dbf, components, phase_name, indep_name, float(x), T, dep_component
-            )
-            for x in x_arr
-        ])
+        vals = np.array([_hessian_scalar_at(dbf, components, phase_name, indep_name, float(x), T, dep_component) for x in x_arr])
         return _count_sign_changes(vals)
 
     # --- Step 1: grid scan to bracket T_c ---
@@ -489,12 +467,7 @@ def critical_point_binary(
     T_c = 0.5 * (t_above + t_below)
 
     # --- Step 3: coarse x_c at T_c as minimum of |H| ---
-    h_vals = np.array([
-        _hessian_scalar_at(
-            dbf, components, phase_name, indep_name, float(x), T_c, dep_component
-        )
-        for x in x_arr
-    ])
+    h_vals = np.array([_hessian_scalar_at(dbf, components, phase_name, indep_name, float(x), T_c, dep_component) for x in x_arr])
     finite_mask = np.isfinite(h_vals)
     if not np.any(finite_mask):
         return None
@@ -509,14 +482,14 @@ def critical_point_binary(
     for a, b in zip(range(lo, hi), range(lo + 1, hi + 1)):
         if np.isfinite(h_vals[a]) and np.isfinite(h_vals[b]) and h_vals[a] * h_vals[b] < 0:
             with contextlib.suppress(ValueError):
-                x_c = float(brentq(
-                    lambda x: _hessian_scalar_at(
-                        dbf, components, phase_name, indep_name, x, T_c, dep_component
-                    ),
-                    float(x_arr[a]),
-                    float(x_arr[b]),
-                    xtol=1e-7,
-                ))
+                x_c = float(
+                    brentq(
+                        lambda x: _hessian_scalar_at(dbf, components, phase_name, indep_name, x, T_c, dep_component),
+                        float(x_arr[a]),
+                        float(x_arr[b]),
+                        xtol=1e-7,
+                    )
+                )
             break
 
     # --- Step 4: 2D Newton polish on F(x,T) = [H(x,T), G'''(x,T)] ---
@@ -529,13 +502,9 @@ def critical_point_binary(
         Tv = float(np.clip(params[1] * T_scale + T_range[0], T_range[0] + 1.0, T_range[1] - 1.0))
         h_val = _hessian_scalar_at(dbf, components, phase_name, indep_name, xv, Tv, dep_component)
         if mode == "analytical":
-            c_val = _third_deriv_scalar_analytical(
-                dbf, components, phase_name, indep_name, xv, Tv, dep_component
-            )
+            c_val = _third_deriv_scalar_analytical(dbf, components, phase_name, indep_name, xv, Tv, dep_component)
         else:
-            c_val = _third_deriv_scalar_at(
-                dbf, components, phase_name, indep_name, xv, Tv, dep_component
-            )
+            c_val = _third_deriv_scalar_at(dbf, components, phase_name, indep_name, xv, Tv, dep_component)
         if not np.isfinite(h_val) or not np.isfinite(c_val):
             return np.array([1e10, 1e10])
         return np.array([h_val, c_val])
@@ -551,13 +520,9 @@ def critical_point_binary(
 
     h_res = _hessian_scalar_at(dbf, components, phase_name, indep_name, x_c_pol, T_c_pol, dep_component)
     if mode == "analytical":
-        c_res = _third_deriv_scalar_analytical(
-            dbf, components, phase_name, indep_name, x_c_pol, T_c_pol, dep_component
-        )
+        c_res = _third_deriv_scalar_analytical(dbf, components, phase_name, indep_name, x_c_pol, T_c_pol, dep_component)
     else:
-        c_res = _third_deriv_scalar_at(
-            dbf, components, phase_name, indep_name, x_c_pol, T_c_pol, dep_component
-        )
+        c_res = _third_deriv_scalar_at(dbf, components, phase_name, indep_name, x_c_pol, T_c_pol, dep_component)
     if not np.isfinite(h_res):
         h_res = float("nan")
     if not np.isfinite(c_res):
@@ -588,9 +553,16 @@ def compare_critical_point_modes(
     result = {}
     for m in ("fd", "analytical"):
         result[m] = critical_point_binary(
-            dbf, components, phase_name, T_range,
-            x_range=x_range, dep_component=dep_component,
-            n_T=n_T, n_x=n_x, full_output=True, mode=m,
+            dbf,
+            components,
+            phase_name,
+            T_range,
+            x_range=x_range,
+            dep_component=dep_component,
+            n_T=n_T,
+            n_x=n_x,
+            full_output=True,
+            mode=m,
         )
     return result
 
@@ -636,9 +608,7 @@ def critical_point_multicomponent(
     References:
         Kunselman (2026), Ch. 6, §6.3.
     """
-    H, _, _ = chemical_hessian(
-        dbf, components, phase_name, conds, dep_component=dep_component
-    )
+    H, _, _ = chemical_hessian(dbf, components, phase_name, conds, dep_component=dep_component)
     evals, evecs = gauge_invariant_eig(H)
 
     T = float(conds.get(pv.T, 298.15))
@@ -649,13 +619,20 @@ def critical_point_multicomponent(
 
     if mode == "analytical":
         C, _, _ = chemical_hessian_derivative_analytical(
-            dbf, components, phase_name, conds,
+            dbf,
+            components,
+            phase_name,
+            conds,
             dep_component=dep_component,
         )
     else:
         C, _, _ = chemical_hessian_derivative(
-            dbf, components, phase_name, conds,
-            dep_component=dep_component, h=h,
+            dbf,
+            components,
+            phase_name,
+            conds,
+            dep_component=dep_component,
+            h=h,
         )
     v_min = evecs[:, 0]
     dvvv = directional_third_derivative(C, v_min)

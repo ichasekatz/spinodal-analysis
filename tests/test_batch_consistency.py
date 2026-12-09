@@ -37,13 +37,9 @@ class TestBatchConsistency:
 
         batch = stability_map(reg_dbf, _components, _phase_name, T, _pressure, grid)
         for k, x_b in enumerate(x_values):
-            single = stability_at_point(
-                reg_dbf, _components, _phase_name, T, _pressure, {"B": float(x_b)}
-            )
+            single = stability_at_point(reg_dbf, _components, _phase_name, T, _pressure, {"B": float(x_b)})
             if single["converged"] and batch[k]["converged"]:
-                assert batch[k]["min_eigenvalue"] == pytest.approx(
-                    single["min_eigenvalue"], rel=1e-10
-                )
+                assert batch[k]["min_eigenvalue"] == pytest.approx(single["min_eigenvalue"], rel=1e-10)
 
     def test_map_stable_flag_consistent(self, reg_dbf) -> None:
         T = 2.0 * _t_critical  # all stable
@@ -57,9 +53,7 @@ class TestBatchConsistency:
     def test_binary_scan_vs_map(self, reg_dbf) -> None:
         T = 1500.0
         x_values = np.linspace(0.2, 0.8, 4)
-        scan = binary_spinodal_scan(
-            reg_dbf, _components, _phase_name, T, _pressure, x_values, "B"
-        )
+        scan = binary_spinodal_scan(reg_dbf, _components, _phase_name, T, _pressure, x_values, "B")
         grid = [{"B": float(x)} for x in x_values]
         grid_map = stability_map(reg_dbf, _components, _phase_name, T, _pressure, grid)
         for s, m in zip(scan, grid_map):
@@ -77,8 +71,6 @@ class TestHessianVsEigenvalue:
         H, _, _ = chemical_hessian(reg_dbf, _components, _phase_name, conds)
         lam_direct = min_eigenvalue(H)
 
-        result = stability_at_point(
-            reg_dbf, _components, _phase_name, T, _pressure, {"B": x_b}
-        )
+        result = stability_at_point(reg_dbf, _components, _phase_name, T, _pressure, {"B": x_b})
         assert result["converged"]
         assert lam_direct == pytest.approx(result["min_eigenvalue"], rel=1e-10)

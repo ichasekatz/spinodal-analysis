@@ -74,7 +74,7 @@ _pressure = 101_325.0  # Pa
 _elem_order = ["HF", "NB", "TI", "V"]
 
 # ── Elastic model constants (Cahn 1962 isotropic approximation) ───────────────
-_e_modulus = 100e9   # Pa — rough BCC MPEA estimate (Kunselman 2026, Ch. 6)
+_e_modulus = 100e9  # Pa — rough BCC MPEA estimate (Kunselman 2026, Ch. 6)
 _poisson_ratio = 0.33  # dimensionless
 
 # ── Avogadro constant ─────────────────────────────────────────────────────────
@@ -82,18 +82,21 @@ _avogadro = 6.02214076e23  # mol^-1
 
 # ── Tandoc BCC nearest-neighbour bond lengths d_111^ij (Å) ───────────────────
 # Rows/cols ordered HF, NB, TI, V. Source: Tandoc et al. (2023), Table 3.
-_d111 = np.array([
-    [3.129, 3.038, 3.048, 2.906],
-    [3.038, 2.942, 2.955, 2.820],
-    [3.048, 2.955, 2.924, 2.796],
-    [2.906, 2.820, 2.796, 2.636],
-], dtype=float)
+_d111 = np.array(
+    [
+        [3.129, 3.038, 3.048, 2.906],
+        [3.038, 2.942, 2.955, 2.820],
+        [3.048, 2.955, 2.924, 2.796],
+        [2.906, 2.820, 2.796, 2.636],
+    ],
+    dtype=float,
+)
 
 # ── Figure / color constants ──────────────────────────────────────────────────
-_color_stable = "#1f4e79"      # dark blue — 0 negative eigenvalues
-_color_1neg = "#9dc3e6"        # light blue — 1 negative eigenvalue
-_color_2neg = "#c00000"        # dark red — 2 negative eigenvalues
-_color_3neg = "#5b2c6f"        # dark purple — 3 negative eigenvalues (fully spinodal)
+_color_stable = "#1f4e79"  # dark blue — 0 negative eigenvalues
+_color_1neg = "#9dc3e6"  # light blue — 1 negative eigenvalue
+_color_2neg = "#c00000"  # dark red — 2 negative eigenvalues
+_color_3neg = "#5b2c6f"  # dark purple — 3 negative eigenvalues (fully spinodal)
 _db_note = (
     "Database: ORCHID merged assessment (Ghosh 2002, Bittermann 1997, "
     "Servant 2005, Zhang 2001, Gao 2018, Ghosh 2002 Ti-V)\n"
@@ -109,6 +112,7 @@ _compositions_b2 = [
 
 
 # ── Lattice parameter helpers (Tandoc bond model) ─────────────────────────────
+
 
 def _bcc_lattice_parameter(x: dict[str, float]) -> float:
     """Average BCC lattice parameter from Tandoc bond model.
@@ -167,6 +171,7 @@ def _strain_coefficients(x: dict[str, float], dep: str = "V") -> dict[str, float
 
 # ── Core single-point computation ─────────────────────────────────────────────
 
+
 class StabilityResult(NamedTuple):
     """Stability query result at one (composition, T) point."""
 
@@ -213,8 +218,14 @@ def compute_stability(
         v_m = _molar_volume(a_m)
         eta = _strain_coefficients(full_x, dep="V")
         H_chem, H_coh, _, _ = coherent_hessian(
-            dbf, _components, _phase, conds,
-            eta, _e_modulus, v_m, _poisson_ratio,
+            dbf,
+            _components,
+            _phase,
+            conds,
+            eta,
+            _e_modulus,
+            v_m,
+            _poisson_ratio,
             dep_component="V",
         )
         evals_chem, evecs_chem = gauge_invariant_eig(H_chem)
@@ -231,6 +242,7 @@ def compute_stability(
 
 
 # ── Figure B1: affine-projection stability maps ────────────────────────────────
+
 
 def _build_full_simplex_grid(
     step: float = 0.05,
@@ -259,9 +271,7 @@ def _build_full_simplex_grid(
     return grid
 
 
-def _affine_project(
-    x_hf: float, x_nb: float, x_ti: float, x_v: float
-) -> tuple[float, float]:
+def _affine_project(x_hf: float, x_nb: float, x_ti: float, x_v: float) -> tuple[float, float]:
     """Linear affine projection of quaternary composition to 2D for display.
 
     Corner mapping: Hf→(0,0), Nb→(1,0), Ti→(0,1), V→(1,1).
@@ -313,16 +323,22 @@ def compute_affine_grid(
         if sr is None:
             continue
         u_proj, v_proj = _affine_project(x_hf, x_nb, x_ti, x_v)
-        results.append({
-            "u": u_proj, "v": v_proj,
-            "x_hf": x_hf, "x_nb": x_nb, "x_ti": x_ti, "x_v": x_v,
-            "n_chem_neg": sr.n_chem_neg,
-            "n_coh_neg": sr.n_coh_neg,
-            "lambda1_chem": sr.lambda1_chem,
-            "lambda2_chem": sr.lambda2_chem,
-            "lambda3_chem": sr.lambda3_chem,
-            "lambda1_coh": sr.lambda1_coh,
-        })
+        results.append(
+            {
+                "u": u_proj,
+                "v": v_proj,
+                "x_hf": x_hf,
+                "x_nb": x_nb,
+                "x_ti": x_ti,
+                "x_v": x_v,
+                "n_chem_neg": sr.n_chem_neg,
+                "n_coh_neg": sr.n_coh_neg,
+                "lambda1_chem": sr.lambda1_chem,
+                "lambda2_chem": sr.lambda2_chem,
+                "lambda3_chem": sr.lambda3_chem,
+                "lambda1_coh": sr.lambda1_coh,
+            }
+        )
     return results
 
 
@@ -409,14 +425,10 @@ def _plot_stability_panel(
     ax.set_title(title, fontsize=9)
     # Corner labels
     offset = 0.07
-    ax.text(-offset, -offset, "Hf", ha="center", va="center",
-            fontsize=8, fontweight="bold", transform=ax.transData)
-    ax.text(1.0 + offset, -offset, "Nb", ha="center", va="center",
-            fontsize=8, fontweight="bold", transform=ax.transData)
-    ax.text(-offset, 1.0 + offset, "Ti", ha="center", va="center",
-            fontsize=8, fontweight="bold", transform=ax.transData)
-    ax.text(1.0 + offset, 1.0 + offset, "V", ha="center", va="center",
-            fontsize=8, fontweight="bold", transform=ax.transData)
+    ax.text(-offset, -offset, "Hf", ha="center", va="center", fontsize=8, fontweight="bold", transform=ax.transData)
+    ax.text(1.0 + offset, -offset, "Nb", ha="center", va="center", fontsize=8, fontweight="bold", transform=ax.transData)
+    ax.text(-offset, 1.0 + offset, "Ti", ha="center", va="center", fontsize=8, fontweight="bold", transform=ax.transData)
+    ax.text(1.0 + offset, 1.0 + offset, "V", ha="center", va="center", fontsize=8, fontweight="bold", transform=ax.transData)
 
 
 def generate_b1_stability_maps(dbf: Database, out_stem: Path) -> None:
@@ -436,13 +448,13 @@ def generate_b1_stability_maps(dbf: Database, out_stem: Path) -> None:
         grid_data[temp] = compute_affine_grid(dbf, temp)
         n = len(grid_data[temp])
         total = len(_build_full_simplex_grid(0.05))
-        print(f"    {n}/{total} points converged ({100*n/max(1,total):.1f}%)")
+        print(f"    {n}/{total} points converged ({100 * n / max(1, total):.1f}%)")
 
     fig, axes = plt.subplots(3, 2, figsize=(7.5, 10.5), dpi=300)
     fig.suptitle(
-        "Hf–Nb–Ti–V BCC Spinodal Stability Maps\n"
-        "(ORCHID merged assessment — not ORB v2 PhaseForge)",
-        fontsize=10, y=0.995,
+        "Hf–Nb–Ti–V BCC Spinodal Stability Maps\n(ORCHID merged assessment — not ORB v2 PhaseForge)",
+        fontsize=10,
+        y=0.995,
     )
 
     panel_titles = [
@@ -466,12 +478,19 @@ def generate_b1_stability_maps(dbf: Database, out_stem: Path) -> None:
         mpatches.Patch(color=_color_2neg, label="2 neg. eigenvalues"),
         mpatches.Patch(color=_color_3neg, label="3 neg. eigenvalues (fully unstable)"),
     ]
-    fig.legend(handles=legend_handles, loc="lower center", ncol=4,
-               fontsize=7.5, bbox_to_anchor=(0.5, 0.01))
+    fig.legend(handles=legend_handles, loc="lower center", ncol=4, fontsize=7.5, bbox_to_anchor=(0.5, 0.01))
 
-    fig.text(0.5, 0.005, _db_note, ha="center", va="bottom", fontsize=6.5,
-             color="#555555", style="italic",
-             bbox={"boxstyle": "round,pad=0.2", "fc": "#f8f8f8", "ec": "none"})
+    fig.text(
+        0.5,
+        0.005,
+        _db_note,
+        ha="center",
+        va="bottom",
+        fontsize=6.5,
+        color="#555555",
+        style="italic",
+        bbox={"boxstyle": "round,pad=0.2", "fc": "#f8f8f8", "ec": "none"},
+    )
 
     fig.tight_layout(rect=(0, 0.06, 1, 1))
     fig.savefig(out_stem.with_suffix(".png"), dpi=300, bbox_inches="tight")
@@ -500,10 +519,11 @@ def generate_b1_stability_maps(dbf: Database, out_stem: Path) -> None:
             )
     with csv_path.open("w") as fh:
         fh.write("\n".join(rows) + "\n")
-    print(f"  Saved B1_stability_map_data.csv ({len(rows)-1} data rows)")
+    print(f"  Saved B1_stability_map_data.csv ({len(rows) - 1} data rows)")
 
 
 # ── Figure B2: eigenvalues vs temperature ─────────────────────────────────────
+
 
 def compute_eigenvalues_vs_T(
     dbf: Database,
@@ -541,16 +561,26 @@ def compute_eigenvalues_vs_T(
         x_v = max(0.0, 1.0 - x_hf - x_nb - x_ti)
         full_x = {"HF": x_hf, "NB": x_nb, "TI": x_ti, "V": x_v}
         conds = {
-            v.T: float(temp), v.P: _pressure,
-            v.X("HF"): x_hf, v.X("NB"): x_nb, v.X("TI"): x_ti,
+            v.T: float(temp),
+            v.P: _pressure,
+            v.X("HF"): x_hf,
+            v.X("NB"): x_nb,
+            v.X("TI"): x_ti,
         }
         try:
             a_m = _bcc_lattice_parameter(full_x)
             v_m = _molar_volume(a_m)
             eta = _strain_coefficients(full_x, dep="V")
             H_chem, H_coh, indep_comps, _ = coherent_hessian(
-                dbf, _components, _phase, conds,
-                eta, _e_modulus, v_m, _poisson_ratio, dep_component="V",
+                dbf,
+                _components,
+                _phase,
+                conds,
+                eta,
+                _e_modulus,
+                v_m,
+                _poisson_ratio,
+                dep_component="V",
             )
             evals_chem, evecs_chem = gauge_invariant_eig(H_chem)
             evals_coh, _ = gauge_invariant_eig(H_coh)
@@ -625,8 +655,11 @@ def generate_b2_eigenvalues(dbf: Database, out_stem: Path) -> dict:
         result = compute_eigenvalues_vs_T(dbf, comp_info, t_arr)
         scan_results[label] = result
         t_sp = _spinodal_T_from_scan(result["T"], result["lambda1_chem"])
-        print(f"    {len(result['T'])} pts converged, T_spinodal_chem ~ {t_sp:.0f} K"
-              if t_sp else f"    {len(result['T'])} pts, no chemical spinodal crossing")
+        print(
+            f"    {len(result['T'])} pts converged, T_spinodal_chem ~ {t_sp:.0f} K"
+            if t_sp
+            else f"    {len(result['T'])} pts, no chemical spinodal crossing"
+        )
 
     fig, axes = plt.subplots(2, 2, figsize=(10, 8), dpi=300)
     axes_flat = axes.flatten()  # (a) top-left, (b) top-right, (c) bottom-left, (d) bottom-right
@@ -649,9 +682,13 @@ def generate_b2_eigenvalues(dbf: Database, out_stem: Path) -> dict:
         t_sp = _spinodal_T_from_scan(t_ok, res["lambda1_chem"])
         if t_sp is not None:
             ax.axvline(t_sp, color="b", lw=0.8, ls=":", alpha=0.6)
-            ax.annotate(f"$T_{{sp}}$={t_sp:.0f} K", xy=(t_sp, 0.0),
-                        xytext=(t_sp + 30, ax.get_ylim()[0] * 0.4 if ax.get_ylim()[0] < 0 else 5),
-                        fontsize=7, color="b")
+            ax.annotate(
+                f"$T_{{sp}}$={t_sp:.0f} K",
+                xy=(t_sp, 0.0),
+                xytext=(t_sp + 30, ax.get_ylim()[0] * 0.4 if ax.get_ylim()[0] < 0 else 5),
+                fontsize=7,
+                color="b",
+            )
         ax.set_xlabel("Temperature (K)", fontsize=9)
         ax.set_ylabel("Eigenvalue (kJ/mol)", fontsize=9)
         ax.set_title(f"{panel_letters[idx]} {label}", fontsize=9)
@@ -676,13 +713,20 @@ def generate_b2_eigenvalues(dbf: Database, out_stem: Path) -> dict:
     vec_ax.tick_params(labelsize=8)
 
     fig.suptitle(
-        "Gauge-Invariant Eigenvalues vs. Temperature — Hf–Nb–Ti–V BCC\n"
-        "(ORCHID merged assessment — not ORB v2 PhaseForge)",
+        "Gauge-Invariant Eigenvalues vs. Temperature — Hf–Nb–Ti–V BCC\n(ORCHID merged assessment — not ORB v2 PhaseForge)",
         fontsize=10,
     )
-    fig.text(0.5, 0.005, _db_note, ha="center", va="bottom", fontsize=6.5,
-             color="#555555", style="italic",
-             bbox={"boxstyle": "round,pad=0.2", "fc": "#f8f8f8", "ec": "none"})
+    fig.text(
+        0.5,
+        0.005,
+        _db_note,
+        ha="center",
+        va="bottom",
+        fontsize=6.5,
+        color="#555555",
+        style="italic",
+        bbox={"boxstyle": "round,pad=0.2", "fc": "#f8f8f8", "ec": "none"},
+    )
     fig.tight_layout(rect=(0, 0.04, 1, 1))
     fig.savefig(out_stem.with_suffix(".png"), dpi=300, bbox_inches="tight")
     fig.savefig(out_stem.with_suffix(".pdf"), bbox_inches="tight")
@@ -692,10 +736,7 @@ def generate_b2_eigenvalues(dbf: Database, out_stem: Path) -> dict:
     # Save B2 CSV: all T-scan eigenvalue data per composition
     csv_path = _data_dir / "B2_eigenvalues_data.csv"
     _data_dir.mkdir(parents=True, exist_ok=True)
-    header = (
-        "composition_label,T_K,lambda1_chem_J_mol,lambda2_chem_J_mol,"
-        "lambda1_coh_J_mol,evec0_hf,evec0_nb,evec0_ti"
-    )
+    header = "composition_label,T_K,lambda1_chem_J_mol,lambda2_chem_J_mol,lambda1_coh_J_mol,evec0_hf,evec0_nb,evec0_ti"
     rows = [header]
     for comp_info in _compositions_b2:
         label = comp_info["label"]
@@ -713,12 +754,13 @@ def generate_b2_eigenvalues(dbf: Database, out_stem: Path) -> dict:
             )
     with csv_path.open("w") as fh:
         fh.write("\n".join(rows) + "\n")
-    print(f"  Saved B2_eigenvalues_data.csv ({len(rows)-1} data rows)")
+    print(f"  Saved B2_eigenvalues_data.csv ({len(rows) - 1} data rows)")
 
     return scan_results
 
 
 # ── Figure B3: G''' directional derivative ───────────────────────────────────
+
 
 def compute_G3_scan(
     dbf: Database,
@@ -743,8 +785,11 @@ def compute_G3_scan(
     v_prev = None
     for temp in t_arr:
         conds = {
-            v.T: float(temp), v.P: _pressure,
-            v.X("HF"): x_hf, v.X("NB"): x_nb, v.X("TI"): x_ti,
+            v.T: float(temp),
+            v.P: _pressure,
+            v.X("HF"): x_hf,
+            v.X("NB"): x_nb,
+            v.X("TI"): x_ti,
         }
         try:
             H, _, _ = chemical_hessian(dbf, _components, _phase, conds)
@@ -753,9 +798,7 @@ def compute_G3_scan(
             if v_prev is not None and np.dot(v_min, v_prev) < 0.0:
                 v_min = -v_min
             v_prev = v_min.copy()
-            C, _, _ = chemical_hessian_derivative_analytical(
-                dbf, _components, _phase, conds
-            )
+            C, _, _ = chemical_hessian_derivative_analytical(dbf, _components, _phase, conds)
             g3 = directional_third_derivative(C, v_min)
             t_ok.append(float(temp))
             l1_list.append(float(evals[0]))
@@ -798,8 +841,11 @@ def compute_G3_xhf_scan(
         x_nb = x_rem / 2.0
         x_ti = x_rem / 2.0
         conds = {
-            v.T: float(temp), v.P: _pressure,
-            v.X("HF"): float(x_hf), v.X("NB"): float(x_nb), v.X("TI"): float(x_ti),
+            v.T: float(temp),
+            v.P: _pressure,
+            v.X("HF"): float(x_hf),
+            v.X("NB"): float(x_nb),
+            v.X("TI"): float(x_ti),
         }
         try:
             H, _, _ = chemical_hessian(dbf, _components, _phase, conds)
@@ -808,9 +854,7 @@ def compute_G3_xhf_scan(
             if v_prev is not None and np.dot(v_min, v_prev) < 0.0:
                 v_min = -v_min
             v_prev = v_min.copy()
-            C, _, _ = chemical_hessian_derivative_analytical(
-                dbf, _components, _phase, conds
-            )
+            C, _, _ = chemical_hessian_derivative_analytical(dbf, _components, _phase, conds)
             g3 = directional_third_derivative(C, v_min)
             xhf_ok.append(float(x_hf))
             l1_list.append(float(evals[0]))
@@ -847,8 +891,7 @@ def _add_twin_axes(
     """
     ax2 = ax.twinx()
     ax.plot(t_arr, l1_arr / 1e3, "b-", lw=1.8, label=r"$\lambda_1$ (J/mol)")
-    ax2.plot(t_arr, g3_arr / 1e3, "darkorange", lw=1.8, ls="--",
-             label=r"$G'''[v,v,v]$ (J/mol)")
+    ax2.plot(t_arr, g3_arr / 1e3, "darkorange", lw=1.8, ls="--", label=r"$G'''[v,v,v]$ (J/mol)")
     ax.axhline(0.0, color="k", lw=0.8, ls=":", alpha=0.5)
     ax2.axhline(0.0, color="darkorange", lw=0.5, ls=":", alpha=0.4)
     ax.set_xlabel(x_label, fontsize=9)
@@ -893,7 +936,9 @@ def generate_b3_G3(dbf: Database, out_stem: Path) -> None:
     if len(res_t["T"]) > 0:
         _add_twin_axes(
             ax_l,
-            res_t["T"], res_t["lambda1"], res_t["G3_directional"],
+            res_t["T"],
+            res_t["lambda1"],
+            res_t["G3_directional"],
             "Temperature (K)",
             r"(a) Equimolar Hf$_{25}$Nb$_{25}$Ti$_{25}$V$_{25}$: $\lambda_1$ and $G'''$ vs. T",
             x_unit="K",
@@ -904,7 +949,9 @@ def generate_b3_G3(dbf: Database, out_stem: Path) -> None:
     if len(res_x["x_hf"]) > 0:
         _add_twin_axes(
             ax_r,
-            res_x["x_hf"], res_x["lambda1"], res_x["G3_directional"],
+            res_x["x_hf"],
+            res_x["lambda1"],
+            res_x["G3_directional"],
             r"$x_\mathrm{Hf}$",
             r"(b) $T = 800\,\mathrm{K}$, $x_V = 0.20$: $\lambda_1$ and $G'''$ vs. $x_\mathrm{Hf}$",
             x_unit="mol fr.",
@@ -912,9 +959,17 @@ def generate_b3_G3(dbf: Database, out_stem: Path) -> None:
     else:
         ax_r.set_title("(b) no converged data")
 
-    fig.text(0.5, 0.005, _db_note, ha="center", va="bottom", fontsize=6.5,
-             color="#555555", style="italic",
-             bbox={"boxstyle": "round,pad=0.2", "fc": "#f8f8f8", "ec": "none"})
+    fig.text(
+        0.5,
+        0.005,
+        _db_note,
+        ha="center",
+        va="bottom",
+        fontsize=6.5,
+        color="#555555",
+        style="italic",
+        bbox={"boxstyle": "round,pad=0.2", "fc": "#f8f8f8", "ec": "none"},
+    )
     fig.tight_layout(rect=(0, 0.04, 1, 1))
     fig.savefig(out_stem.with_suffix(".png"), dpi=300, bbox_inches="tight")
     fig.savefig(out_stem.with_suffix(".pdf"), bbox_inches="tight")
@@ -927,12 +982,7 @@ def generate_b3_G3(dbf: Database, out_stem: Path) -> None:
     header = "scan_type,x_or_T_value,lambda1_J_mol,G3_directional_J_mol,composition_label"
     rows = [header]
     for i, T in enumerate(res_t["T"]):
-        rows.append(
-            f"T_scan,{T:.1f},"
-            f"{res_t['lambda1'][i]:.6g},"
-            f"{res_t['G3_directional'][i]:.6g},"
-            "Hf25Nb25Ti25V25"
-        )
+        rows.append(f"T_scan,{T:.1f},{res_t['lambda1'][i]:.6g},{res_t['G3_directional'][i]:.6g},Hf25Nb25Ti25V25")
     for i, xhf in enumerate(res_x["x_hf"]):
         rows.append(
             f"xhf_scan,{xhf:.4f},"
@@ -942,10 +992,11 @@ def generate_b3_G3(dbf: Database, out_stem: Path) -> None:
         )
     with csv_path.open("w") as fh:
         fh.write("\n".join(rows) + "\n")
-    print(f"  Saved B3_G3_directional_data.csv ({len(rows)-1} data rows)")
+    print(f"  Saved B3_G3_directional_data.csv ({len(rows) - 1} data rows)")
 
 
 # ── Comparison table ──────────────────────────────────────────────────────────
+
 
 def write_comparison_table(
     scan_results: dict[str, dict],
@@ -973,29 +1024,36 @@ def write_comparison_table(
         for qt in query_temps:
             # find nearest converged T
             if len(t_ok) == 0:
-                rows.append({
-                    "composition_label": label,
-                    "T_K": qt,
-                    "lambda1_chem_J_mol": "NaN",
-                    "lambda2_chem_J_mol": "NaN",
-                    "lambda1_coh_J_mol": "NaN",
-                    "spinodal_T_chem_K": "NaN",
-                })
+                rows.append(
+                    {
+                        "composition_label": label,
+                        "T_K": qt,
+                        "lambda1_chem_J_mol": "NaN",
+                        "lambda2_chem_J_mol": "NaN",
+                        "lambda1_coh_J_mol": "NaN",
+                        "spinodal_T_chem_K": "NaN",
+                    }
+                )
                 continue
             idx = int(np.argmin(np.abs(t_ok - qt)))
-            rows.append({
-                "composition_label": label,
-                "T_K": qt,
-                "lambda1_chem_J_mol": f"{l1[idx]:.4f}",
-                "lambda2_chem_J_mol": f"{l2[idx]:.4f}" if not np.isnan(l2[idx]) else "NaN",
-                "lambda1_coh_J_mol": f"{l1c[idx]:.4f}" if not np.isnan(l1c[idx]) else "NaN",
-                "spinodal_T_chem_K": f"{t_sp:.1f}" if t_sp is not None else "NaN",
-            })
+            rows.append(
+                {
+                    "composition_label": label,
+                    "T_K": qt,
+                    "lambda1_chem_J_mol": f"{l1[idx]:.4f}",
+                    "lambda2_chem_J_mol": f"{l2[idx]:.4f}" if not np.isnan(l2[idx]) else "NaN",
+                    "lambda1_coh_J_mol": f"{l1c[idx]:.4f}" if not np.isnan(l1c[idx]) else "NaN",
+                    "spinodal_T_chem_K": f"{t_sp:.1f}" if t_sp is not None else "NaN",
+                }
+            )
 
     fieldnames = [
-        "composition_label", "T_K",
-        "lambda1_chem_J_mol", "lambda2_chem_J_mol",
-        "lambda1_coh_J_mol", "spinodal_T_chem_K",
+        "composition_label",
+        "T_K",
+        "lambda1_chem_J_mol",
+        "lambda2_chem_J_mol",
+        "lambda1_coh_J_mol",
+        "spinodal_T_chem_K",
     ]
     with out_csv.open("w", newline="") as fh:
         writer = csv.DictWriter(fh, fieldnames=fieldnames)
@@ -1005,6 +1063,7 @@ def write_comparison_table(
 
 
 # ── Main ─────────────────────────────────────────────────────────────────────
+
 
 def main() -> None:
     """Generate all HfNbTiV presentation figures and comparison table."""

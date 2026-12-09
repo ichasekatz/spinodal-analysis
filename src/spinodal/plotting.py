@@ -151,8 +151,13 @@ def plot_n_negative_eigenvalues_map(
     norm = BoundaryNorm(bounds, plt.cm.get_cmap(cmap).N)
 
     sc = ax.scatter(
-        x_vals[valid], y_vals[valid],
-        c=n_neg[valid], cmap=cmap, norm=norm, s=40, edgecolors="none",
+        x_vals[valid],
+        y_vals[valid],
+        c=n_neg[valid],
+        cmap=cmap,
+        norm=norm,
+        s=40,
+        edgecolors="none",
     )
     cbar = fig.colorbar(sc, ax=ax, ticks=range(n_max + 1))
     cbar.set_label("# negative eigenvalues")
@@ -249,9 +254,10 @@ def plot_eigenvalues_vs_temperature(
     colors = plt.cm.tab10.colors
     for m in range(n_eigs):
         ax.plot(
-            T_values, eig_matrix[:, m],
+            T_values,
+            eig_matrix[:, m],
             color=colors[m % len(colors)],
-            label=f"$\\lambda_{m+1}$",
+            label=f"$\\lambda_{m + 1}$",
         )
 
     ax.axhline(0.0, color="k", lw=0.8, ls="--")

@@ -90,6 +90,7 @@ def _style_ax(ax: plt.Axes, xlabel: str, ylabel: str, title: str = "") -> None:
 
 # ── Figure A1: Al-Zn Gibbs mixing energy ─────────────────────────────────────
 
+
 def fig_a1_gibbs_energy() -> dict:
     """Plot G_mix vs x_Zn at multiple temperatures for Al-Zn FCC_A1.
 
@@ -134,16 +135,9 @@ def fig_a1_gibbs_energy() -> dict:
 
     for t in t_list:
         try:
-            g_al = float(
-                calculate(dbf, comps, phase, T=t, P=p, output="GM",
-                          points={phase: pts_pure_al}).GM.values.flatten()[0]
-            )
-            g_zn = float(
-                calculate(dbf, comps, phase, T=t, P=p, output="GM",
-                          points={phase: pts_pure_zn}).GM.values.flatten()[0]
-            )
-            result = calculate(dbf, comps, phase, T=t, P=p, output="GM",
-                               points={phase: pts_all})
+            g_al = float(calculate(dbf, comps, phase, T=t, P=p, output="GM", points={phase: pts_pure_al}).GM.values.flatten()[0])
+            g_zn = float(calculate(dbf, comps, phase, T=t, P=p, output="GM", points={phase: pts_pure_zn}).GM.values.flatten()[0])
+            result = calculate(dbf, comps, phase, T=t, P=p, output="GM", points={phase: pts_all})
             gm_flat = result.GM.values.flatten()
             if len(gm_flat) != len(x_arr):
                 print(f"  [WARN A1] T={t:.0f} K: unexpected GM shape {gm_flat.shape}")
@@ -164,13 +158,13 @@ def fig_a1_gibbs_energy() -> dict:
         # Spinodal inflection markers (G''=0) for 500 K and 540 K
         if t in (500.0, 540.0):
             import pycalphad.variables as pv
+
             x_fine = np.linspace(0.03, 0.97, 300)
             h_vals = []
             for xf in x_fine:
                 try:
                     conds = {pv.T: t, pv.P: p, pv.X("ZN"): float(xf)}
-                    h, _, _ = chemical_hessian(dbf, comps, phase, conds,
-                                               dep_component="AL")
+                    h, _, _ = chemical_hessian(dbf, comps, phase, conds, dep_component="AL")
                     h_vals.append(float(h[0, 0]))
                 except (EquilibriumConvergenceError, SpinodallHessianError):
                     h_vals.append(np.nan)
@@ -186,19 +180,22 @@ def fig_a1_gibbs_energy() -> dict:
 
     ax.axhline(0, color="k", lw=0.6, ls="--", alpha=0.4)
     ax.set_xlim(0, 1)
-    _style_ax(ax, r"$x_{\mathrm{Zn}}$", r"$G_{\mathrm{mix}}$ (kJ mol$^{-1}$)",
-              "Al-Zn FCC Gibbs Mixing Energy")
+    _style_ax(ax, r"$x_{\mathrm{Zn}}$", r"$G_{\mathrm{mix}}$ (kJ mol$^{-1}$)", "Al-Zn FCC Gibbs Mixing Energy")
     sm = plt.cm.ScalarMappable(cmap=cmap, norm=norm)
     sm.set_array([])
     cbar = fig.colorbar(sm, ax=ax, fraction=0.03, pad=0.02)
     cbar.set_label("Temperature (K)", fontsize=_label_size)
     ax.legend(fontsize=_legend_size - 1, loc="upper right", ncol=2)
-    ax.text(0.03, 0.03, "Mey 1993 (AlZn-93Mey-LB.tdb)",
-            transform=ax.transAxes, fontsize=8, color="grey", style="italic")
-    ax.text(0.55, 0.92,
-            "Dotted verticals: G''=0 inflection\n(spinodal limits, 500 K and 540 K)",
-            transform=ax.transAxes, fontsize=7.5, color="grey",
-            bbox={"boxstyle": "round,pad=0.3", "facecolor": "white", "alpha": 0.7})
+    ax.text(0.03, 0.03, "Mey 1993 (AlZn-93Mey-LB.tdb)", transform=ax.transAxes, fontsize=8, color="grey", style="italic")
+    ax.text(
+        0.55,
+        0.92,
+        "Dotted verticals: G''=0 inflection\n(spinodal limits, 500 K and 540 K)",
+        transform=ax.transAxes,
+        fontsize=7.5,
+        color="grey",
+        bbox={"boxstyle": "round,pad=0.3", "facecolor": "white", "alpha": 0.7},
+    )
     fig.tight_layout()
     _save(fig, "A1_AlZn_Gibbs_energy")
     plt.close(fig)
@@ -214,6 +211,7 @@ def fig_a1_gibbs_energy() -> dict:
 
 
 # ── Figure A2: Al-Zn spinodal + binodal + critical points ────────────────────
+
 
 def _load_binodal_csv() -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Load pre-computed Al-Zn binodal from validation CSV.
@@ -272,7 +270,14 @@ def _compute_spinodal_arm(
     for x in x_arr:
         try:
             t = spinodal_temperature_binary(
-                dbf, comps, phase, x, "ZN", p, t_lo, t_hi,
+                dbf,
+                comps,
+                phase,
+                x,
+                "ZN",
+                p,
+                t_lo,
+                t_hi,
                 dep_component="AL",
             )
             t_sp.append(t if t is not None else np.nan)
@@ -322,33 +327,47 @@ def fig_a2_alzn_phase_diagram() -> dict:
 
     try:
         result_a = critical_point_binary(
-            dbf, comps, phase, (400.0, 650.0),
-            dep_component="AL", mode="analytical", full_output=True,
+            dbf,
+            comps,
+            phase,
+            (400.0, 650.0),
+            dep_component="AL",
+            mode="analytical",
+            full_output=True,
         )
         if result_a is not None:
             cp_analytical = result_a[:2]
-            cp_data.update({
-                "x_c_analytical": result_a[0],
-                "T_c_analytical": result_a[1],
-                "G2_analytical": result_a[2] if len(result_a) > 2 else np.nan,
-                "G3_analytical": result_a[3] if len(result_a) > 3 else np.nan,
-            })
+            cp_data.update(
+                {
+                    "x_c_analytical": result_a[0],
+                    "T_c_analytical": result_a[1],
+                    "G2_analytical": result_a[2] if len(result_a) > 2 else np.nan,
+                    "G3_analytical": result_a[3] if len(result_a) > 3 else np.nan,
+                }
+            )
     except Exception as exc:
         print(f"  [WARN A2] analytical CP: {exc}")
 
     try:
         result_fd = critical_point_binary(
-            dbf, comps, phase, (400.0, 650.0),
-            dep_component="AL", mode="fd", full_output=True,
+            dbf,
+            comps,
+            phase,
+            (400.0, 650.0),
+            dep_component="AL",
+            mode="fd",
+            full_output=True,
         )
         if result_fd is not None:
             cp_fd = result_fd[:2]
-            cp_data.update({
-                "x_c_fd": result_fd[0],
-                "T_c_fd": result_fd[1],
-                "G2_fd": result_fd[2] if len(result_fd) > 2 else np.nan,
-                "G3_fd": result_fd[3] if len(result_fd) > 3 else np.nan,
-            })
+            cp_data.update(
+                {
+                    "x_c_fd": result_fd[0],
+                    "T_c_fd": result_fd[1],
+                    "G2_fd": result_fd[2] if len(result_fd) > 2 else np.nan,
+                    "G3_fd": result_fd[3] if len(result_fd) > 3 else np.nan,
+                }
+            )
     except Exception as exc:
         print(f"  [WARN A2] FD CP: {exc}")
 
@@ -366,31 +385,28 @@ def fig_a2_alzn_phase_diagram() -> dict:
         if T_sp_max > T_sp_min:
             T_common = np.linspace(T_sp_min, T_sp_max, 400)
             sort_l = np.argsort(t_left[valid_l])
-            x_at_T_left = np.interp(T_common,
-                                    t_left[valid_l][sort_l], x_left[valid_l][sort_l],
-                                    left=np.nan, right=np.nan)
+            x_at_T_left = np.interp(T_common, t_left[valid_l][sort_l], x_left[valid_l][sort_l], left=np.nan, right=np.nan)
             sort_r = np.argsort(t_right[valid_r])
-            x_at_T_right = np.interp(T_common,
-                                     t_right[valid_r][sort_r], x_right[valid_r][sort_r],
-                                     left=np.nan, right=np.nan)
+            x_at_T_right = np.interp(T_common, t_right[valid_r][sort_r], x_right[valid_r][sort_r], left=np.nan, right=np.nan)
             both_valid = np.isfinite(x_at_T_left) & np.isfinite(x_at_T_right)
             if both_valid.sum() >= 2:
-                ax.fill_betweenx(T_common[both_valid],
-                                 x_at_T_left[both_valid], x_at_T_right[both_valid],
-                                 alpha=0.12, color=_color_spinodal, label="_nolegend_")
+                ax.fill_betweenx(
+                    T_common[both_valid],
+                    x_at_T_left[both_valid],
+                    x_at_T_right[both_valid],
+                    alpha=0.12,
+                    color=_color_spinodal,
+                    label="_nolegend_",
+                )
 
     if valid_l.sum() >= 2:
-        ax.plot(x_left[valid_l], t_left[valid_l], "-",
-                color=_color_spinodal, lw=2.0, label="Spinodal (G''=0)")
+        ax.plot(x_left[valid_l], t_left[valid_l], "-", color=_color_spinodal, lw=2.0, label="Spinodal (G''=0)")
     if valid_r.sum() >= 2:
-        ax.plot(x_right[valid_r], t_right[valid_r], "-",
-                color=_color_spinodal, lw=2.0, label="_nolegend_")
+        ax.plot(x_right[valid_r], t_right[valid_r], "-", color=_color_spinodal, lw=2.0, label="_nolegend_")
 
     if len(t_bino) > 0:
-        ax.plot(x_alpha, t_bino, "-o", color=_color_binodal, lw=2.0,
-                ms=4, label="Binodal (Zn-poor)")
-        ax.plot(x_beta, t_bino, "-s", color=_color_binodal, lw=2.0,
-                ms=4, label="Binodal (Zn-rich)", markerfacecolor="none")
+        ax.plot(x_alpha, t_bino, "-o", color=_color_binodal, lw=2.0, ms=4, label="Binodal (Zn-poor)")
+        ax.plot(x_beta, t_bino, "-s", color=_color_binodal, lw=2.0, ms=4, label="Binodal (Zn-rich)", markerfacecolor="none")
 
         # Sort binodal once for np.interp (requires monotone x)
         bino_sort = np.argsort(t_bino)
@@ -405,55 +421,69 @@ def fig_a2_alzn_phase_diagram() -> dict:
             T_meta_max = min(t_bino_s.max(), np.nanmax(t_left[valid_l]))
             if T_meta_max > T_meta_min:
                 T_meta = np.linspace(T_meta_min, T_meta_max, 400)
-                x_bino_alpha_at_T = np.interp(T_meta, t_bino_s, x_alpha_s,
-                                               left=np.nan, right=np.nan)
+                x_bino_alpha_at_T = np.interp(T_meta, t_bino_s, x_alpha_s, left=np.nan, right=np.nan)
                 sort_sp_l = np.argsort(t_left[valid_l])
-                x_sp_left_at_T = np.interp(T_meta,
-                                            t_left[valid_l][sort_sp_l],
-                                            x_left[valid_l][sort_sp_l],
-                                            left=np.nan, right=np.nan)
+                x_sp_left_at_T = np.interp(
+                    T_meta, t_left[valid_l][sort_sp_l], x_left[valid_l][sort_sp_l], left=np.nan, right=np.nan
+                )
                 meta_mask_l = np.isfinite(x_bino_alpha_at_T) & np.isfinite(x_sp_left_at_T)
                 if meta_mask_l.sum() >= 2:
-                    ax.fill_betweenx(T_meta[meta_mask_l],
-                                     x_bino_alpha_at_T[meta_mask_l],
-                                     x_sp_left_at_T[meta_mask_l],
-                                     alpha=0.08, color="#f0a500")
+                    ax.fill_betweenx(
+                        T_meta[meta_mask_l],
+                        x_bino_alpha_at_T[meta_mask_l],
+                        x_sp_left_at_T[meta_mask_l],
+                        alpha=0.08,
+                        color="#f0a500",
+                    )
 
         if valid_r.sum() >= 2:
             T_meta_min_r = max(t_bino_s.min(), np.nanmin(t_right[valid_r]))
             T_meta_max_r = min(t_bino_s.max(), np.nanmax(t_right[valid_r]))
             if T_meta_max_r > T_meta_min_r:
                 T_meta_r = np.linspace(T_meta_min_r, T_meta_max_r, 400)
-                x_bino_beta_at_T = np.interp(T_meta_r, t_bino_s, x_beta_s,
-                                              left=np.nan, right=np.nan)
+                x_bino_beta_at_T = np.interp(T_meta_r, t_bino_s, x_beta_s, left=np.nan, right=np.nan)
                 sort_sp_r = np.argsort(t_right[valid_r])
-                x_sp_right_at_T = np.interp(T_meta_r,
-                                             t_right[valid_r][sort_sp_r],
-                                             x_right[valid_r][sort_sp_r],
-                                             left=np.nan, right=np.nan)
+                x_sp_right_at_T = np.interp(
+                    T_meta_r, t_right[valid_r][sort_sp_r], x_right[valid_r][sort_sp_r], left=np.nan, right=np.nan
+                )
                 meta_mask_r = np.isfinite(x_bino_beta_at_T) & np.isfinite(x_sp_right_at_T)
                 if meta_mask_r.sum() >= 2:
-                    ax.fill_betweenx(T_meta_r[meta_mask_r],
-                                     x_sp_right_at_T[meta_mask_r],
-                                     x_bino_beta_at_T[meta_mask_r],
-                                     alpha=0.08, color="#f0a500")
+                    ax.fill_betweenx(
+                        T_meta_r[meta_mask_r],
+                        x_sp_right_at_T[meta_mask_r],
+                        x_bino_beta_at_T[meta_mask_r],
+                        alpha=0.08,
+                        color="#f0a500",
+                    )
 
     if cp_analytical is not None:
-        ax.plot(cp_analytical[0], cp_analytical[1], "*", ms=14,
-                color=_color_analytical, zorder=5,
-                label=f"CP analytical: x={cp_analytical[0]:.4f}, T={cp_analytical[1]:.1f} K")
+        ax.plot(
+            cp_analytical[0],
+            cp_analytical[1],
+            "*",
+            ms=14,
+            color=_color_analytical,
+            zorder=5,
+            label=f"CP analytical: x={cp_analytical[0]:.4f}, T={cp_analytical[1]:.1f} K",
+        )
     if cp_fd is not None:
-        ax.plot(cp_fd[0], cp_fd[1], "D", ms=8, markerfacecolor="none",
-                color=_color_fd, linewidth=1.5, zorder=5,
-                label=f"CP FD: x={cp_fd[0]:.4f}, T={cp_fd[1]:.1f} K")
+        ax.plot(
+            cp_fd[0],
+            cp_fd[1],
+            "D",
+            ms=8,
+            markerfacecolor="none",
+            color=_color_fd,
+            linewidth=1.5,
+            zorder=5,
+            label=f"CP FD: x={cp_fd[0]:.4f}, T={cp_fd[1]:.1f} K",
+        )
 
     ax.set_xlim(0.0, 0.8)
     ax.set_ylim(290, 720)
-    _style_ax(ax, r"$x_{\mathrm{Zn}}$", "Temperature (K)",
-              "Al-Zn FCC₁ Miscibility Gap (Mey 1993)")
+    _style_ax(ax, r"$x_{\mathrm{Zn}}$", "Temperature (K)", "Al-Zn FCC₁ Miscibility Gap (Mey 1993)")
     ax.legend(fontsize=_legend_size, loc="upper right")
-    ax.text(0.03, 0.03, "Mey 1993 (AlZn-93Mey-LB.tdb)",
-            transform=ax.transAxes, fontsize=8, color="grey", style="italic")
+    ax.text(0.03, 0.03, "Mey 1993 (AlZn-93Mey-LB.tdb)", transform=ax.transAxes, fontsize=8, color="grey", style="italic")
     fig.tight_layout()
     _save(fig, "A2_AlZn_spinodal_binodal")
     plt.close(fig)
@@ -468,11 +498,9 @@ def fig_a2_alzn_phase_diagram() -> dict:
         csv_rows.append({"curve_type": "binodal_alpha", "x_Zn": xa, "T_K": t})
         csv_rows.append({"curve_type": "binodal_beta", "x_Zn": xb, "T_K": t})
     if cp_analytical is not None:
-        csv_rows.append({"curve_type": "cp_analytical",
-                         "x_Zn": cp_analytical[0], "T_K": cp_analytical[1]})
+        csv_rows.append({"curve_type": "cp_analytical", "x_Zn": cp_analytical[0], "T_K": cp_analytical[1]})
     if cp_fd is not None:
-        csv_rows.append({"curve_type": "cp_fd",
-                         "x_Zn": cp_fd[0], "T_K": cp_fd[1]})
+        csv_rows.append({"curve_type": "cp_fd", "x_Zn": cp_fd[0], "T_K": cp_fd[1]})
     _write_csv(
         _data_dir / "A2_spinodal_binodal_data.csv",
         ["curve_type", "x_Zn", "T_K"],
@@ -483,6 +511,7 @@ def fig_a2_alzn_phase_diagram() -> dict:
 
 
 # ── Figure A3: Co-Cu metastable FCC spinodal ─────────────────────────────────
+
 
 def fig_a3_cocu_spinodal() -> dict:
     """Plot Co-Cu metastable FCC_A1 spinodal curve.
@@ -533,6 +562,7 @@ def fig_a3_cocu_spinodal() -> dict:
         # Extract λ₁=0 contour for x_Cu ≤ 0.40 (diagnostic range)
         try:
             import matplotlib
+
             matplotlib.use("Agg")
             XX, YY = np.meshgrid(T_uniq, x_uniq)
             fig_tmp, ax_tmp = plt.subplots()
@@ -543,8 +573,7 @@ def fig_a3_cocu_spinodal() -> dict:
                     x_locus = path[:, 1]
                     spinodal_loci.append((x_locus, T_locus))
             plt.close(fig_tmp)
-            print(f"  Contour extraction: {len(spinodal_loci)} branch(es) found "
-                  f"in diagnostic range x_Cu ≤ 0.40")
+            print(f"  Contour extraction: {len(spinodal_loci)} branch(es) found in diagnostic range x_Cu ≤ 0.40")
         except Exception as exc:
             print(f"  [WARN A3] contour extraction failed: {exc}")
             spinodal_loci = []
@@ -560,7 +589,14 @@ def fig_a3_cocu_spinodal() -> dict:
     for x in x_arr:
         try:
             t = spinodal_temperature_binary(
-                dbf, comps, phase, x, "CU", p, 300.0, 2300.0,
+                dbf,
+                comps,
+                phase,
+                x,
+                "CU",
+                p,
+                300.0,
+                2300.0,
                 dep_component="CO",
             )
             t_sp_raw.append(t if t is not None else np.nan)
@@ -573,8 +609,13 @@ def fig_a3_cocu_spinodal() -> dict:
     cp_analytical = None
     try:
         result = critical_point_binary(
-            dbf, comps, phase, (1800.0, 2300.0),
-            dep_component="CO", mode="analytical", full_output=True,
+            dbf,
+            comps,
+            phase,
+            (1800.0, 2300.0),
+            dep_component="CO",
+            mode="analytical",
+            full_output=True,
         )
         if result is not None:
             cp_analytical = result[:2]
@@ -589,8 +630,13 @@ def fig_a3_cocu_spinodal() -> dict:
 
     try:
         result_fd = critical_point_binary(
-            dbf, comps, phase, (1800.0, 2300.0),
-            dep_component="CO", mode="fd", full_output=True,
+            dbf,
+            comps,
+            phase,
+            (1800.0, 2300.0),
+            dep_component="CO",
+            mode="fd",
+            full_output=True,
         )
         if result_fd is not None:
             cp_data["x_c_fd"] = result_fd[0]
@@ -606,53 +652,69 @@ def fig_a3_cocu_spinodal() -> dict:
     valid = np.isfinite(t_sp)
     high_cu = valid & (x_arr > 0.40)
     if high_cu.sum() > 2:
-        ax.plot(x_arr[high_cu], t_sp[high_cu], "-", color=_color_spinodal,
-                lw=2.0, label="Spinodal (G''=0, root-finding)")
+        ax.plot(x_arr[high_cu], t_sp[high_cu], "-", color=_color_spinodal, lw=2.0, label="Spinodal (G''=0, root-finding)")
 
     # Plot contour-based locus for x_Cu ≤ 0.40 (captures magnetic fold)
     if spinodal_loci:
         for b_idx, (x_locus, T_locus) in enumerate(spinodal_loci):
             label = "Spinodal (G''=0, contour)" if b_idx == 0 else "_nolegend_"
-            ax.plot(x_locus, T_locus, "--", color=_color_spinodal,
-                    lw=2.0, label=label)
+            ax.plot(x_locus, T_locus, "--", color=_color_spinodal, lw=2.0, label=label)
         # Annotate the magnetic fold
         ax.annotate(
             "Magnetic fold\n"
             r"TC$_\mathrm{alloy}$≈1173 K at $x_\mathrm{Cu}$=0.16",
-            xy=(0.16, 1050), xytext=(0.08, 700),
-            fontsize=7.5, color="#6a0dad",
+            xy=(0.16, 1050),
+            xytext=(0.08, 700),
+            fontsize=7.5,
+            color="#6a0dad",
             arrowprops={"arrowstyle": "->", "color": "#6a0dad", "lw": 0.8},
         )
     else:
         # Fallback: use root-finding for all x, with low-x portion labelled as uncertain
         low_cu = valid & (x_arr <= 0.40)
         if low_cu.sum() > 2:
-            ax.plot(x_arr[low_cu], t_sp[low_cu], ":", color=_color_spinodal,
-                    lw=1.5, label="Spinodal (G''=0, single branch — fold region)")
+            ax.plot(
+                x_arr[low_cu],
+                t_sp[low_cu],
+                ":",
+                color=_color_spinodal,
+                lw=1.5,
+                label="Spinodal (G''=0, single branch — fold region)",
+            )
 
     # Magnetic Curie line (linear approximation)
     x_co_arr = np.linspace(0.0, 0.5, 100)
     TC_arr = (1.0 - x_co_arr) * 1396.0
-    ax.plot(x_co_arr, TC_arr, "g--", lw=1.0, alpha=0.6,
-            label=r"TC$_\mathrm{alloy}$ ≈ $x_\mathrm{Co}$×1396 K")
+    ax.plot(x_co_arr, TC_arr, "g--", lw=1.0, alpha=0.6, label=r"TC$_\mathrm{alloy}$ ≈ $x_\mathrm{Co}$×1396 K")
 
     if cp_analytical is not None:
-        ax.plot(cp_analytical[0], cp_analytical[1], "*", ms=14,
-                color=_color_analytical, zorder=5,
-                label=f"CP analytical: x={cp_analytical[0]:.4f}, T={cp_analytical[1]:.0f} K")
+        ax.plot(
+            cp_analytical[0],
+            cp_analytical[1],
+            "*",
+            ms=14,
+            color=_color_analytical,
+            zorder=5,
+            label=f"CP analytical: x={cp_analytical[0]:.4f}, T={cp_analytical[1]:.0f} K",
+        )
 
     ax.set_xlim(0, 1)
     ax.set_ylim(200, 2400)
-    _style_ax(ax, r"$x_{\mathrm{Cu}}$", "Temperature (K)",
-              "Co-Cu Metastable FCC Spinodal")
-    ax.text(0.5, 0.15, "Spinodal\n(unstable)", ha="center",
-            transform=ax.transAxes, fontsize=9, color=_color_spinodal, alpha=0.7)
+    _style_ax(ax, r"$x_{\mathrm{Cu}}$", "Temperature (K)", "Co-Cu Metastable FCC Spinodal")
+    ax.text(0.5, 0.15, "Spinodal\n(unstable)", ha="center", transform=ax.transAxes, fontsize=9, color=_color_spinodal, alpha=0.7)
     ax.legend(fontsize=_legend_size - 1, loc="upper right")
-    ax.text(0.03, 0.96, "Metastable FCC spinodal (below liquidus)",
-            transform=ax.transAxes, fontsize=8.5, va="top",
-            bbox={"boxstyle": "round,pad=0.3", "facecolor": "lightyellow", "alpha": 0.8})
-    ax.text(0.03, 0.03, "Kubista & Vrestal 2000 (CoCu-00Kub-LB.tdb)",
-            transform=ax.transAxes, fontsize=8, color="grey", style="italic")
+    ax.text(
+        0.03,
+        0.96,
+        "Metastable FCC spinodal (below liquidus)",
+        transform=ax.transAxes,
+        fontsize=8.5,
+        va="top",
+        bbox={"boxstyle": "round,pad=0.3", "facecolor": "lightyellow", "alpha": 0.8},
+    )
+    ax.text(
+        0.03, 0.03, "Kubista & Vrestal 2000 (CoCu-00Kub-LB.tdb)", transform=ax.transAxes, fontsize=8, color="grey", style="italic"
+    )
     fig.tight_layout()
     _save(fig, "A3_CoCu_FCC_spinodal")
     plt.close(fig)
@@ -668,17 +730,14 @@ def fig_a3_cocu_spinodal() -> dict:
             csv_rows.append({"x_Cu": float(x), "T_spinodal_K": float(T)})
     # Fallback if no contour data
     if not spinodal_loci:
-        csv_rows = [
-            {"x_Cu": float(x), "T_spinodal_K": float(t)}
-            for x, t in zip(x_arr[valid], t_sp[valid], strict=True)
-        ]
-    _write_csv(_data_dir / "A3_cocu_spinodal_data.csv",
-               ["x_Cu", "T_spinodal_K"], csv_rows)
+        csv_rows = [{"x_Cu": float(x), "T_spinodal_K": float(t)} for x, t in zip(x_arr[valid], t_sp[valid], strict=True)]
+    _write_csv(_data_dir / "A3_cocu_spinodal_data.csv", ["x_Cu", "T_spinodal_K"], csv_rows)
     print(f"  saved A3_cocu_spinodal_data.csv ({len(csv_rows)} rows)")
     return cp_data
 
 
 # ── Figure A4: G''' third-order contribution ──────────────────────────────────
+
 
 def _compute_g3_scan(
     dbf,
@@ -720,12 +779,10 @@ def _compute_g3_scan(
     for i, x in enumerate(x_arr):
         conds = {pv.T: t, pv.P: p, pv.X(comp_name): float(x)}
         try:
-            h, _, _ = chemical_hessian(dbf, comps, phase, conds,
-                                       dep_component=dep)
+            h, _, _ = chemical_hessian(dbf, comps, phase, conds, dep_component=dep)
             evals, evecs = gauge_invariant_eig(h)
             g2_arr[i] = float(evals[0])
-            c, _, _ = chemical_hessian_derivative_analytical(
-                dbf, comps, phase, conds, dep_component=dep)
+            c, _, _ = chemical_hessian_derivative_analytical(dbf, comps, phase, conds, dep_component=dep)
             v_min = evecs[:, 0]
             g3_arr[i] = directional_third_derivative(c, v_min)
         except (EquilibriumConvergenceError, SpinodallHessianError, Exception):
@@ -776,45 +833,48 @@ def fig_a4_g3_contribution() -> None:
 
     for ax, sysdef in zip(axes, systems, strict=True):
         if not sysdef["tdb"].exists():
-            ax.text(0.5, 0.5, f"TDB not found:\n{sysdef['tdb'].name}",
-                    ha="center", va="center", transform=ax.transAxes)
+            ax.text(0.5, 0.5, f"TDB not found:\n{sysdef['tdb'].name}", ha="center", va="center", transform=ax.transAxes)
             continue
 
         dbf = Database(str(sysdef["tdb"]))
         x_arr = np.linspace(sysdef["x_range"][0], sysdef["x_range"][1], sysdef["n_pts"])
         g2, g3 = _compute_g3_scan(
-            dbf, sysdef["comps"], "FCC_A1", sysdef["t"],
-            x_arr, sysdef["comp_name"], sysdef["dep"],
+            dbf,
+            sysdef["comps"],
+            "FCC_A1",
+            sysdef["t"],
+            x_arr,
+            sysdef["comp_name"],
+            sysdef["dep"],
         )
 
         for xi, g2i, g3i in zip(x_arr, g2, g3, strict=True):
-            csv_rows.append({
-                "system": sysdef["cite"],
-                "T_K": sysdef["t"],
-                "x": xi,
-                "G2_min_eig_J_mol": g2i,
-                "G3_directional_J_mol": g3i,
-            })
+            csv_rows.append(
+                {
+                    "system": sysdef["cite"],
+                    "T_K": sysdef["t"],
+                    "x": xi,
+                    "G2_min_eig_J_mol": g2i,
+                    "G3_directional_J_mol": g3i,
+                }
+            )
 
         valid = np.isfinite(g2) & np.isfinite(g3)
         if valid.sum() < 3:
-            ax.text(0.5, 0.5, "Insufficient data", ha="center", va="center",
-                    transform=ax.transAxes)
+            ax.text(0.5, 0.5, "Insufficient data", ha="center", va="center", transform=ax.transAxes)
             continue
 
         ax2 = ax.twinx()
-        ax.plot(x_arr[valid], g2[valid] / 1000.0, "-", color=_color_binodal,
-                lw=2.0, label="G'' min eigenvalue")
+        ax.plot(x_arr[valid], g2[valid] / 1000.0, "-", color=_color_binodal, lw=2.0, label="G'' min eigenvalue")
         ax.axhline(0, color=_color_binodal, lw=0.8, ls="--", alpha=0.5)
-        ax.set_ylabel(r"Min eigenvalue of $\mathbf{G}''$ (kJ mol$^{-1}$)",
-                      fontsize=_label_size, color=_color_binodal)
+        ax.set_ylabel(r"Min eigenvalue of $\mathbf{G}''$ (kJ mol$^{-1}$)", fontsize=_label_size, color=_color_binodal)
         ax.tick_params(axis="y", colors=_color_binodal, labelsize=_tick_size)
 
-        ax2.plot(x_arr[valid], g3[valid] / 1e6, "-", color=_color_spinodal,
-                 lw=2.0, label=r"$G'''[\mathbf{v},\mathbf{v},\mathbf{v}]$")
+        ax2.plot(
+            x_arr[valid], g3[valid] / 1e6, "-", color=_color_spinodal, lw=2.0, label=r"$G'''[\mathbf{v},\mathbf{v},\mathbf{v}]$"
+        )
         ax2.axhline(0, color=_color_spinodal, lw=0.8, ls=":", alpha=0.5)
-        ax2.set_ylabel(r"Directional $G'''$ (MJ mol$^{-1}$)",
-                       fontsize=_label_size, color=_color_spinodal)
+        ax2.set_ylabel(r"Directional $G'''$ (MJ mol$^{-1}$)", fontsize=_label_size, color=_color_spinodal)
         ax2.tick_params(axis="y", colors=_color_spinodal, labelsize=_tick_size)
 
         g3_v = g3[valid]
@@ -824,14 +884,16 @@ def fig_a4_g3_contribution() -> None:
         for cidx in crossings:
             x_cross = 0.5 * (x_v[cidx] + x_v[cidx + 1])
             ax2.axvline(x_cross, color=_color_spinodal, lw=0.8, ls=":", alpha=0.6)
-            ax2.text(x_cross + 0.01, ax2.get_ylim()[1] * 0.85,
-                     "G'''=0\n(≠ CP)", fontsize=7, color=_color_spinodal, va="top")
+            ax2.text(x_cross + 0.01, ax2.get_ylim()[1] * 0.85, "G'''=0\n(≠ CP)", fontsize=7, color=_color_spinodal, va="top")
 
-        ax.text(0.03, 0.08,
-                "G'''=0 at T < T$_c$ is NOT a critical point\n"
-                "(critical point requires G''=0 AND G'''=0 simultaneously)",
-                transform=ax.transAxes, fontsize=7.5,
-                bbox={"boxstyle": "round,pad=0.3", "facecolor": "#fff3cd", "alpha": 0.9})
+        ax.text(
+            0.03,
+            0.08,
+            "G'''=0 at T < T$_c$ is NOT a critical point\n(critical point requires G''=0 AND G'''=0 simultaneously)",
+            transform=ax.transAxes,
+            fontsize=7.5,
+            bbox={"boxstyle": "round,pad=0.3", "facecolor": "#fff3cd", "alpha": 0.9},
+        )
 
         ax.set_xlabel(sysdef["xlabel"], fontsize=_label_size)
         ax.set_title(sysdef["title"], fontsize=_label_size, pad=4)
@@ -840,13 +902,10 @@ def fig_a4_g3_contribution() -> None:
 
         lines1, lbs1 = ax.get_legend_handles_labels()
         lines2, lbs2 = ax2.get_legend_handles_labels()
-        ax.legend(lines1 + lines2, lbs1 + lbs2, fontsize=_legend_size,
-                  loc="upper right")
-        ax.text(0.03, 0.96, sysdef["cite"], transform=ax.transAxes,
-                fontsize=8, color="grey", style="italic", va="top")
+        ax.legend(lines1 + lines2, lbs1 + lbs2, fontsize=_legend_size, loc="upper right")
+        ax.text(0.03, 0.96, sysdef["cite"], transform=ax.transAxes, fontsize=8, color="grey", style="italic", va="top")
 
-    fig.suptitle("Analytical Third-Order Contribution to Spinodal Instability",
-                 fontsize=12, y=1.01)
+    fig.suptitle("Analytical Third-Order Contribution to Spinodal Instability", fontsize=12, y=1.01)
     fig.tight_layout()
     _save(fig, "A4_binary_G3_comparison")
     plt.close(fig)
@@ -860,6 +919,7 @@ def fig_a4_g3_contribution() -> None:
 
 
 # ── Figure A5: Analytical vs FD critical point accuracy ──────────────────────
+
 
 def _load_cp_modes_csv() -> dict[str, dict]:
     """Load critical point mode comparison data from pre-computed CSV.
@@ -925,6 +985,7 @@ def fig_a5_cp_methods() -> dict:
         from pycalphad import Database
 
         from spinodal.third_order import compare_critical_point_modes
+
         tdb_path = _tdb_cache / "AlZn-93Mey-LB.tdb"
         if not tdb_path.exists():
             print("  [SKIP A5] AlZn TDB not found")
@@ -932,8 +993,11 @@ def fig_a5_cp_methods() -> dict:
         dbf = Database(str(tdb_path))
         try:
             modes_data = compare_critical_point_modes(
-                dbf, ["AL", "ZN", "VA"], "FCC_A1",
-                (400.0, 650.0), dep_component="AL",
+                dbf,
+                ["AL", "ZN", "VA"],
+                "FCC_A1",
+                (400.0, 650.0),
+                dep_component="AL",
             )
         except Exception as exc:
             print(f"  [WARN A5] compare_critical_point_modes: {exc}")
@@ -942,10 +1006,8 @@ def fig_a5_cp_methods() -> dict:
     fig, (ax_map, ax_res) = plt.subplots(1, 2, figsize=(11, 5))
 
     method_styles: dict[str, dict] = {
-        "analytical": {"color": _color_analytical, "marker": "*", "ms": 14,
-                       "label": "Analytical (Jansson)"},
-        "fd": {"color": _color_fd, "marker": "D", "ms": 8,
-               "label": "Finite Difference"},
+        "analytical": {"color": _color_analytical, "marker": "*", "ms": 14, "label": "Analytical (Jansson)"},
+        "fd": {"color": _color_fd, "marker": "D", "ms": 8, "label": "Finite Difference"},
     }
 
     for method, style in method_styles.items():
@@ -954,14 +1016,25 @@ def fig_a5_cp_methods() -> dict:
         t_c = d.get("T_c_K", float("nan"))
         if not (np.isfinite(x_c) and np.isfinite(t_c)):
             continue
-        ax_map.plot(x_c, t_c, marker=style["marker"], ms=style["ms"],
-                    color=style["color"], label=style["label"],
-                    markerfacecolor=style["color"] if method == "analytical" else "none",
-                    linewidth=1.5, zorder=5)
-        ax_map.annotate(f"({x_c:.5f}, {t_c:.3f} K)",
-                        (x_c, t_c), textcoords="offset points",
-                        xytext=(10, 5 if method == "analytical" else -15),
-                        fontsize=8, color=style["color"])
+        ax_map.plot(
+            x_c,
+            t_c,
+            marker=style["marker"],
+            ms=style["ms"],
+            color=style["color"],
+            label=style["label"],
+            markerfacecolor=style["color"] if method == "analytical" else "none",
+            linewidth=1.5,
+            zorder=5,
+        )
+        ax_map.annotate(
+            f"({x_c:.5f}, {t_c:.3f} K)",
+            (x_c, t_c),
+            textcoords="offset points",
+            xytext=(10, 5 if method == "analytical" else -15),
+            fontsize=8,
+            color=style["color"],
+        )
 
     _style_ax(ax_map, r"$x_c$ (Zn)", "T$_c$ (K)", "Critical Point Location")
     ax_map.legend(fontsize=_legend_size)
@@ -983,10 +1056,8 @@ def fig_a5_cp_methods() -> dict:
 
     x_pos = np.arange(len(methods))
     w = 0.35
-    ax_res.bar(x_pos - w / 2, list(g2_res), w,
-               label="|G''| at CP", color=_color_binodal, alpha=0.8)
-    ax_res.bar(x_pos + w / 2, list(g3_res), w,
-               label="|G'''| at CP", color=_color_spinodal, alpha=0.8)
+    ax_res.bar(x_pos - w / 2, list(g2_res), w, label="|G''| at CP", color=_color_binodal, alpha=0.8)
+    ax_res.bar(x_pos + w / 2, list(g3_res), w, label="|G'''| at CP", color=_color_spinodal, alpha=0.8)
     ax_res.set_yscale("log")
     ax_res.set_xticks(x_pos)
     ax_res.set_xticklabels(labels, fontsize=_label_size)
@@ -995,26 +1066,37 @@ def fig_a5_cp_methods() -> dict:
 
     for i, (g2, g3) in enumerate(zip(g2_res, g3_res, strict=True)):
         if np.isnan(g2):
-            ax_res.text(i - w / 2, 1.0, "NaN", ha="center", va="bottom",
-                        fontsize=9, color=_color_fd, fontweight="bold")
+            ax_res.text(i - w / 2, 1.0, "NaN", ha="center", va="bottom", fontsize=9, color=_color_fd, fontweight="bold")
         if np.isnan(g3):
-            ax_res.text(i + w / 2, 1.0, "NaN\n(FD diverges\nnear CP)",
-                        ha="center", va="bottom",
-                        fontsize=8, color=_color_fd, fontweight="bold")
+            ax_res.text(
+                i + w / 2,
+                1.0,
+                "NaN\n(FD diverges\nnear CP)",
+                ha="center",
+                va="bottom",
+                fontsize=8,
+                color=_color_fd,
+                fontweight="bold",
+            )
 
-    ax_res.text(0.05, 0.95,
-                "FD G''' → NaN near CP\n(flat Hessian → FD diverges)\nAnalytical mode required",
-                transform=ax_res.transAxes, fontsize=8, va="top",
-                bbox={"boxstyle": "round,pad=0.3", "facecolor": "#fff3cd", "alpha": 0.9})
+    ax_res.text(
+        0.05,
+        0.95,
+        "FD G''' → NaN near CP\n(flat Hessian → FD diverges)\nAnalytical mode required",
+        transform=ax_res.transAxes,
+        fontsize=8,
+        va="top",
+        bbox={"boxstyle": "round,pad=0.3", "facecolor": "#fff3cd", "alpha": 0.9},
+    )
 
-    fig.suptitle("Al-Zn Critical Point: Analytical vs Finite-Difference Method",
-                 fontsize=11, y=1.01)
+    fig.suptitle("Al-Zn Critical Point: Analytical vs Finite-Difference Method", fontsize=11, y=1.01)
     fig.tight_layout()
     _save(fig, "A5_critical_point_methods")
     plt.close(fig)
 
     # Copy CSV to presentation_data
     import shutil
+
     src = _val_dir / "AlZn_critical_point_modes.csv"
     dst = _data_dir / "A5_critical_point_comparison.csv"
     if src.exists():
@@ -1026,6 +1108,7 @@ def fig_a5_cp_methods() -> dict:
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
 
+
 def _write_csv(path: Path, fieldnames: list[str], rows: list[dict]) -> None:
     """Write a list of dicts to CSV.
 
@@ -1035,13 +1118,13 @@ def _write_csv(path: Path, fieldnames: list[str], rows: list[dict]) -> None:
         rows: List of row dicts.
     """
     with Path(path).open("w", newline="") as fh:
-        writer = csv.DictWriter(fh, fieldnames=fieldnames,
-                                extrasaction="ignore")
+        writer = csv.DictWriter(fh, fieldnames=fieldnames, extrasaction="ignore")
         writer.writeheader()
         writer.writerows(rows)
 
 
 # ── Comparison table ──────────────────────────────────────────────────────────
+
 
 def write_comparison_table(alzn_a2: dict, alzn_a5: dict, cocu_a3: dict) -> None:
     """Write binary system critical point comparison CSV.
@@ -1051,6 +1134,7 @@ def write_comparison_table(alzn_a2: dict, alzn_a5: dict, cocu_a3: dict) -> None:
         alzn_a5: Al-Zn method comparison data from fig_a5.
         cocu_a3: Co-Cu data from fig_a3.
     """
+
     def _fmt(v: object) -> str:
         if v is None:
             return "NaN"
@@ -1074,11 +1158,17 @@ def write_comparison_table(alzn_a2: dict, alzn_a5: dict, cocu_a3: dict) -> None:
         alzn[f"G3_{method}"] = d.get("G3_residual_J_mol", float("nan"))
 
     fieldnames = [
-        "system", "TDB_file", "TDB_reference",
-        "x_c_analytical", "T_c_analytical_K",
-        "x_c_FD", "T_c_FD_K",
-        "G2_residual_analytical", "G3_residual_analytical",
-        "G2_residual_FD", "G3_residual_FD",
+        "system",
+        "TDB_file",
+        "TDB_reference",
+        "x_c_analytical",
+        "T_c_analytical_K",
+        "x_c_FD",
+        "T_c_FD_K",
+        "G2_residual_analytical",
+        "G3_residual_analytical",
+        "G2_residual_FD",
+        "G3_residual_FD",
     ]
     rows = [
         {
@@ -1113,6 +1203,7 @@ def write_comparison_table(alzn_a2: dict, alzn_a5: dict, cocu_a3: dict) -> None:
 
 
 # ── Main ──────────────────────────────────────────────────────────────────────
+
 
 def main() -> None:
     """Run all figure generation steps in sequence."""

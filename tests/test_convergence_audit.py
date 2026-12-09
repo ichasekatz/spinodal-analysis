@@ -6,6 +6,7 @@ Covers:
 - Near-spinodal Hessian accuracy
 - Soft-fallback warning
 """
+
 from __future__ import annotations
 
 import tempfile
@@ -86,9 +87,7 @@ class TestSiteFracOrdering:
         conds = {v.T: 800.0, v.P: _pressure, v.X("B"): x_b}
         _, _, compsets, _ = _build_single_phase_state(dbf, _components, _phase_name, conds)
         x_actual = float(np.asarray(compsets[0].X, dtype=float)[1])
-        assert abs(x_actual - x_b) < 1e-10, (
-            f"x_B target={x_b}, actual={x_actual:.8f}, residual={abs(x_actual - x_b):.2e}"
-        )
+        assert abs(x_actual - x_b) < 1e-10, f"x_B target={x_b}, actual={x_actual:.8f}, residual={abs(x_actual - x_b):.2e}"
 
     def test_multisublattice_composition_correct(self, dbf_ms):
         """Multi-sublattice phase with TDB order B-first: X(B) still correct."""
@@ -98,9 +97,7 @@ class TestSiteFracOrdering:
         nonvac = list(compsets[0].phase_record.nonvacant_elements)
         x_actual = dict(zip(nonvac, np.asarray(compsets[0].X, dtype=float)))
         x_b_actual = x_actual.get("B", float("nan"))
-        assert abs(x_b_actual - 0.3) < 0.05, (
-            f"BCC_A2 x_B target=0.3, actual={x_b_actual:.6f}"
-        )
+        assert abs(x_b_actual - 0.3) < 0.05, f"BCC_A2 x_B target=0.3, actual={x_b_actual:.6f}"
 
     def test_phase_record_variables_alphabetical(self, dbf):
         """phase_record.variables are Y(PHASE,SUBLAT,COMP) sorted alphabetically within each sublattice."""
@@ -157,9 +154,7 @@ class TestCounterReset:
         conds = {v.T: T, v.P: _pressure, v.X("B"): x_b}
         H, _, _ = chemical_hessian(dbf, _components, _phase_name, conds)
         H_ana = _analytical_H(x_b, T)
-        assert abs(H[0, 0] - H_ana) < 1.0, (
-            f"H[0,0]={H[0,0]:.4f}, H_ana={H_ana:.4f}, diff={abs(H[0,0]-H_ana):.4f}"
-        )
+        assert abs(H[0, 0] - H_ana) < 1.0, f"H[0,0]={H[0, 0]:.4f}, H_ana={H_ana:.4f}, diff={abs(H[0, 0] - H_ana):.4f}"
 
 
 class TestNearSpinodal:
@@ -169,10 +164,17 @@ class TestNearSpinodal:
     def dbf_cls(self):
         return _load_database()
 
-    @pytest.mark.parametrize("x_b,dT", [
-        (0.3, -10), (0.3, -1), (0.3, 1), (0.3, 10),
-        (0.5, -10), (0.5, 1),
-    ])
+    @pytest.mark.parametrize(
+        "x_b,dT",
+        [
+            (0.3, -10),
+            (0.3, -1),
+            (0.3, 1),
+            (0.3, 10),
+            (0.5, -10),
+            (0.5, 1),
+        ],
+    )
     def test_hessian_sign_correct_away_from_spinodal(self, dbf_cls, x_b, dT):
         """H[0,0] has the correct sign (negative inside, positive outside spinodal)."""
         T = analytical_spinodal_T(x_b) + dT
@@ -182,12 +184,18 @@ class TestNearSpinodal:
         H, _, _ = chemical_hessian(dbf_cls, _components, _phase_name, conds)
         H_ana = _analytical_H(x_b, T)
         assert np.sign(H[0, 0]) == np.sign(H_ana), (
-            f"Sign mismatch at x_B={x_b}, dT={dT:+}: H_num={H[0,0]:.4f}, H_ana={H_ana:.4f}"
+            f"Sign mismatch at x_B={x_b}, dT={dT:+}: H_num={H[0, 0]:.4f}, H_ana={H_ana:.4f}"
         )
 
-    @pytest.mark.parametrize("x_b,dT", [
-        (0.3, -10), (0.3, -1), (0.3, 1), (0.3, 10),
-    ])
+    @pytest.mark.parametrize(
+        "x_b,dT",
+        [
+            (0.3, -10),
+            (0.3, -1),
+            (0.3, 1),
+            (0.3, 10),
+        ],
+    )
     def test_hessian_relative_error_1pct(self, dbf_cls, x_b, dT):
         """Relative Hessian error < 1% when |G''| > 10 J/mol."""
         T = analytical_spinodal_T(x_b) + dT
@@ -199,10 +207,7 @@ class TestNearSpinodal:
         if abs(H_ana) < 10.0:
             pytest.skip(f"|G''|={abs(H_ana):.2f} < 10 J/mol, relative error not meaningful")
         rel_err = abs(H[0, 0] - H_ana) / abs(H_ana)
-        assert rel_err < 0.01, (
-            f"rel_err={rel_err:.4f} > 1% at x_B={x_b}, dT={dT:+}: "
-            f"H_num={H[0,0]:.4f}, H_ana={H_ana:.4f}"
-        )
+        assert rel_err < 0.01, f"rel_err={rel_err:.4f} > 1% at x_B={x_b}, dT={dT:+}: H_num={H[0, 0]:.4f}, H_ana={H_ana:.4f}"
 
     def test_hessian_at_spinodal_small_absolute_error(self, dbf_cls):
         """At T=T_sp, |H_num| < 1 J/mol (systematic offset from degenerate KKT)."""
@@ -211,9 +216,7 @@ class TestNearSpinodal:
         conds = {v.T: T, v.P: _pressure, v.X("B"): x_b}
         H, _, _ = chemical_hessian(dbf_cls, _components, _phase_name, conds)
         # Exact analytic: H=0, numerical gives ~0.18 J/mol due to degenerate KKT
-        assert abs(H[0, 0]) < 1.0, (
-            f"H[0,0]={H[0,0]:.4f} at T=T_sp; expect |H| < 1 J/mol"
-        )
+        assert abs(H[0, 0]) < 1.0, f"H[0,0]={H[0, 0]:.4f} at T=T_sp; expect |H| < 1 J/mol"
 
     def test_bisection_sign_change_across_spinodal(self, dbf_cls):
         """H sign flips across T_sp — bisection is reliable."""
@@ -223,8 +226,8 @@ class TestNearSpinodal:
         conds_above = {v.T: T_sp + 1.0, v.P: _pressure, v.X("B"): x_b}
         H_below, _, _ = chemical_hessian(dbf_cls, _components, _phase_name, conds_below)
         H_above, _, _ = chemical_hessian(dbf_cls, _components, _phase_name, conds_above)
-        assert H_below[0, 0] < 0, f"H below T_sp should be negative, got {H_below[0,0]:.4f}"
-        assert H_above[0, 0] > 0, f"H above T_sp should be positive, got {H_above[0,0]:.4f}"
+        assert H_below[0, 0] < 0, f"H below T_sp should be negative, got {H_below[0, 0]:.4f}"
+        assert H_above[0, 0] > 0, f"H above T_sp should be positive, got {H_above[0, 0]:.4f}"
 
 
 class TestSoftFallbackWarning:
@@ -245,12 +248,10 @@ class TestSoftFallbackWarning:
         with warnings.catch_warnings(record=True) as w_list:
             warnings.simplefilter("always")
             H, _, _ = chemical_hessian(dbf_local, _components, _phase_name, conds)
-        spinodal_warnings = [w for w in w_list if issubclass(w.category, UserWarning)
-                              and "spinodal" in str(w.message).lower()]
+        spinodal_warnings = [w for w in w_list if issubclass(w.category, UserWarning) and "spinodal" in str(w.message).lower()]
         # Expect NO spinodal warning — KKT converged, fallback didn't fire
         assert len(spinodal_warnings) == 0, (
-            f"Unexpected soft-fallback warning at x_B={x_b}, T=T_sp: "
-            f"{[str(w.message) for w in spinodal_warnings]}"
+            f"Unexpected soft-fallback warning at x_B={x_b}, T=T_sp: {[str(w.message) for w in spinodal_warnings]}"
         )
 
     def test_no_warning_away_from_spinodal(self):
@@ -262,9 +263,7 @@ class TestSoftFallbackWarning:
         with warnings.catch_warnings(record=True) as w_list:
             warnings.simplefilter("always")
             H, _, _ = chemical_hessian(dbf_local, _components, _phase_name, conds)
-        spinodal_warnings = [w for w in w_list if issubclass(w.category, UserWarning)
-                              and "spinodal" in str(w.message).lower()]
+        spinodal_warnings = [w for w in w_list if issubclass(w.category, UserWarning) and "spinodal" in str(w.message).lower()]
         assert len(spinodal_warnings) == 0, (
             f"Unexpected spinodal warning at T=800K: {[str(w.message) for w in spinodal_warnings]}"
         )
-

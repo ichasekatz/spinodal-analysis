@@ -18,9 +18,7 @@ class TestChemicalHessianRegularSolution:
     """
 
     @pytest.mark.parametrize("x_b", [0.1, 0.25, 0.4, 0.5, 0.6, 0.75, 0.9])
-    def test_diagonal_entry_analytical(
-        self, reg_sol_dbf, reg_sol_params, x_b: float
-    ) -> None:
+    def test_diagonal_entry_analytical(self, reg_sol_dbf, reg_sol_params, x_b: float) -> None:
         p = reg_sol_params
         T = 1500.0  # above critical T so system is stable
         conds = {v.T: T, v.P: p["P"], v.X("B"): x_b}
@@ -49,14 +47,10 @@ class TestChemicalHessianRegularSolution:
         p = reg_sol_params
         # dep_component="A" requires X(B) fixed (B is perturbed)
         conds_xb = {v.T: 1500.0, v.P: p["P"], v.X("B"): 0.3}
-        H_a, _, dep_a = chemical_hessian(
-            reg_sol_dbf, p["components"], p["phase_name"], conds_xb, dep_component="A"
-        )
+        H_a, _, dep_a = chemical_hessian(reg_sol_dbf, p["components"], p["phase_name"], conds_xb, dep_component="A")
         # dep_component="B" requires X(A) fixed (A is perturbed); x_A = 1 - x_B = 0.7
         conds_xa = {v.T: 1500.0, v.P: p["P"], v.X("A"): 0.7}
-        H_b, _, dep_b = chemical_hessian(
-            reg_sol_dbf, p["components"], p["phase_name"], conds_xa, dep_component="B"
-        )
+        H_b, _, dep_b = chemical_hessian(reg_sol_dbf, p["components"], p["phase_name"], conds_xa, dep_component="B")
         assert dep_a == "A"
         assert dep_b == "B"
         # d²G/dx² is the same scalar regardless of which component is chosen as dependent
