@@ -1,4 +1,9 @@
-# spinodal
+# spinodal analysis
+
+[![Python](https://img.shields.io/badge/python-3.11%2B-blue)](https://www.python.org/)
+[![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
+[![Lint](https://img.shields.io/badge/lint-passing-brightgreen)](https://github.com/ichasekatz/spinodal-analysis)
+[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
 
 Spinodal decomposition analysis for CALPHAD models via Jansson derivatives.
 
@@ -34,33 +39,6 @@ For solid solutions, coherency strains add an elastic correction
 
 ```
 H_coh[a,b] = H_chem[a,b] + 2 η_a η_b E V_m / (1 − ν)
-```
-
----
-
-## Package Structure
-
-```
-spinodal/
-├── __init__.py          — public API
-├── _exceptions.py       — custom exception types
-├── hessian.py           — chemical_hessian() via fixed_component_differential
-├── eigenanalysis.py     — gauge_invariant_eig(), min_eigenvalue(), ...
-├── stability_map.py     — stability_at_point(), stability_map(), binary_spinodal_scan()
-├── boundary_detection.py — spinodal_boundary_binary(), spinodal_temperature_binary(), ...
-├── coherent_spinodal.py — coherent_hessian(), coherent_stability_at_point(), ...
-├── validation.py        — finite_difference_hessian(), compare_hessians()
-├── plotting.py          — Matplotlib visualisation helpers
-├── tests/
-│   ├── conftest.py
-│   ├── test_eigenanalysis.py
-│   ├── test_chemical_hessian.py
-│   ├── test_regular_solution.py
-│   ├── test_spinodal_boundaries.py
-│   └── test_batch_consistency.py
-└── examples/
-    ├── regular_solution.py   — binary A-B validation (Ω = 20 kJ/mol)
-    └── hf_nb_ti_v.py         — Hf-Nb-Ti-V BCC stability map (Kunselman 2026, §6.3)
 ```
 
 ---
