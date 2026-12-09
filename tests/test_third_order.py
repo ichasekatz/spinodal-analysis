@@ -550,6 +550,7 @@ class TestNonsymmetricModel:
         rel_err = abs(c_num - c_ana) / abs(c_ana)
         assert rel_err < 0.01, f"x={x_b}, T={T}: C_num={c_num:.2f}, C_ana={c_ana:.2f}, rel={rel_err:.2e}"
 
+    @requires_second_diff
     def test_analytical_matches_nonsym(self, ns_dbf) -> None:
         """Analytical Jansson C[0,0,0] matches analytical G''' for nonsymmetric model."""
         x_b, T = 0.3, 700.0
@@ -621,6 +622,7 @@ class TestTensorSymmetry:
         assert np.allclose(C, C.transpose(0, 2, 1), atol=1.0), "C[:,j,k] != C[:,k,j]"
         assert np.allclose(C, C.transpose(1, 0, 2), atol=1.0), "C[i,j,k] != C[j,i,k]"
 
+    @requires_second_diff
     def test_analytical_tensor_symmetric_binary(self, dbf) -> None:
         """Analytical C tensor is symmetric for the binary regular solution."""
         conds = _conds(0.3, 800.0)
