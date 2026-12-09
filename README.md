@@ -3,7 +3,6 @@
 [![Python](https://img.shields.io/badge/python-3.11%2B-blue)](https://www.python.org/)
 [![lint](https://github.com/ichasekatz/spinodal-analysis/actions/workflows/lint.yml/badge.svg)](https://github.com/ichasekatz/spinodal-analysis/actions/workflows/lint.yml)
 [![tests](https://github.com/ichasekatz/spinodal-analysis/actions/workflows/tests.yml/badge.svg)](https://github.com/ichasekatz/spinodal-analysis/actions/workflows/tests.yml)
-[![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
 
 Spinodal decomposition analysis for CALPHAD models via Jansson derivatives.
