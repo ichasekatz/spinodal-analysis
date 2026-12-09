@@ -65,9 +65,8 @@ def _save(fig: plt.Figure, stem: str) -> None:
         fig: Matplotlib figure.
         stem: Filename stem without extension.
     """
-    for ext in ("png", "pdf"):
-        fig.savefig(_fig_dir / f"{stem}.{ext}", dpi=_dpi, bbox_inches="tight")
-    print(f"  saved {stem}.png/.pdf")
+    fig.savefig(_fig_dir / f"{stem}.png", dpi=_dpi, bbox_inches="tight")
+    print(f"  saved {stem}.png")
 
 
 def _style_ax(ax: plt.Axes, xlabel: str, ylabel: str, title: str = "") -> None:

@@ -494,7 +494,6 @@ def generate_b1_stability_maps(dbf: Database, out_stem: Path) -> None:
 
     fig.tight_layout(rect=(0, 0.06, 1, 1))
     fig.savefig(out_stem.with_suffix(".png"), dpi=300, bbox_inches="tight")
-    fig.savefig(out_stem.with_suffix(".pdf"), bbox_inches="tight")
     plt.close(fig)
     print(f"  Saved {out_stem}.png/pdf")
 
@@ -729,7 +728,6 @@ def generate_b2_eigenvalues(dbf: Database, out_stem: Path) -> dict:
     )
     fig.tight_layout(rect=(0, 0.04, 1, 1))
     fig.savefig(out_stem.with_suffix(".png"), dpi=300, bbox_inches="tight")
-    fig.savefig(out_stem.with_suffix(".pdf"), bbox_inches="tight")
     plt.close(fig)
     print(f"  Saved {out_stem}.png/pdf")
 
@@ -972,7 +970,6 @@ def generate_b3_G3(dbf: Database, out_stem: Path) -> None:
     )
     fig.tight_layout(rect=(0, 0.04, 1, 1))
     fig.savefig(out_stem.with_suffix(".png"), dpi=300, bbox_inches="tight")
-    fig.savefig(out_stem.with_suffix(".pdf"), bbox_inches="tight")
     plt.close(fig)
     print(f"  Saved {out_stem}.png/pdf")
 
