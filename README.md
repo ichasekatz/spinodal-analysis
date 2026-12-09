@@ -1,102 +1,147 @@
-# spinodal analysis
+# spinodal
 
-[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
-[![tests](https://github.com/ichasekatz/spinodal-analysis/actions/workflows/tests.yml/badge.svg)](https://github.com/ichasekatz/spinodal-analysis/actions/workflows/tests.yml)
-[![lint](https://github.com/ichasekatz/spinodal-analysis/actions/workflows/lint.yml/badge.svg)](https://github.com/ichasekatz/spinodal-analysis/actions/workflows/lint.yml)
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.XXXXXXX.svg)](https://doi.org/10.5281/zenodo.XXXXXXX)
+Spinodal decomposition analysis for CALPHAD models via Jansson derivatives.
 
-CALPHAD spinodal decomposition analysis via the Jansson analytical chemical Hessian.
+Computes the chemical Gibbs energy Hessian and gauge-invariant eigenvalues
+analytically using `fixed_component_differential` from the pycalphad
+`second-order-jansson-tt` branch. No finite differences are required.
 
-Computes the chemical Hessian H[i,j] = d(μ_i − μ_dep)/dx_j using pycalphad's
-`fixed_component_differential`, performs gauge-invariant eigenanalysis in composition
-simplex space, and maps spinodal boundaries in binary and multicomponent alloy systems.
-Supports both chemical and coherent spinodals (with elastic energy corrections).
+---
 
-[Report a Bug](https://github.com/ichasekatz/spinodal-analysis/issues/new?labels=bug) ·
-[Request a Feature](https://github.com/ichasekatz/spinodal-analysis/issues/new?labels=enhancement) ·
-[Documentation](https://ichasekatz.github.io/spinodal-analysis)
+## Theory
 
-## Features
+For an N-component phase α, the spinodal boundary is where the Gibbs energy
+surface ceases to be convex with respect to composition fluctuations. The
+(N−1)×(N−1) chemical Hessian is (Kunselman 2026, Eq. 6.9):
 
-- **Chemical Hessian** via the Jansson analytical derivative (`fixed_component_differential`)
-  — exact second derivatives at any composition and temperature, no finite differences required
-- **Gauge-invariant eigenanalysis** in composition simplex space via the generalized
-  eigenvalue problem H v = λ G v — eigenvalues independent of the choice of dependent component
-- **Binary and multicomponent spinodal maps** on (x, T) or higher-dimensional composition grids
-- **Coherent spinodal** with elastic energy correction matrix for systems where misfit strain
-  shifts the instability boundary
-- **Literature-validated examples**: Fe-Cr BCC (Jacob 2018), Al-Zn FCC (Mey 1993),
-  Cu-Co FCC (Kubista 2000), HfNbTiV BCC (quaternary REFRACTORY HEA)
-- **Independent FD validation** comparing H[0,0] to d²G/dx² from `calculate(GM)`;
-  RMS < 0.001 kJ/mol for Fe-Cr and Al-Zn
-
-## Installation
-
-`spinodal` is managed with [uv](https://docs.astral.sh/uv/). Clone the repository
-and sync the environment — all dependencies, including the required
-[pycalphad fork](https://github.com/ichasekatz/pycalphad/tree/second-order-jansson-tt)
-that exposes `fixed_component_differential`, are installed automatically.
-
-```bash
-git clone https://github.com/ichasekatz/spinodal-analysis.git
-cd spinodal
-uv sync
+```
+H[i,j] = d(µ_i − µ_dep) / dx_j
 ```
 
-> **Note:** `spinodal` depends on a fork of pycalphad
-> ([`ichasekatz/pycalphad@second-order-jansson-tt`](https://github.com/ichasekatz/pycalphad/tree/second-order-jansson-tt))
-> that adds the Jansson analytical Hessian kernel. The standard PyPI release of
-> pycalphad does not include this function.
+Eigenvalues of H in the composition simplex depend on the choice of dependent
+component (gauge). Gauge-invariant eigenvalues are obtained by solving the
+generalized eigenvalue problem
 
-## Quickstart
+```
+H v = λ G v,   G_ij = δ_ij + 1
+```
+
+where G is the metric tensor of the composition simplex. A negative eigenvalue
+λ < 0 indicates spinodal instability in the direction v.
+
+For solid solutions, coherency strains add an elastic correction
+(Kunselman 2026, Eq. 6.12):
+
+```
+H_coh[a,b] = H_chem[a,b] + 2 η_a η_b E V_m / (1 − ν)
+```
+
+---
+
+## Package Structure
+
+```
+spinodal/
+├── __init__.py          — public API
+├── _exceptions.py       — custom exception types
+├── hessian.py           — chemical_hessian() via fixed_component_differential
+├── eigenanalysis.py     — gauge_invariant_eig(), min_eigenvalue(), ...
+├── stability_map.py     — stability_at_point(), stability_map(), binary_spinodal_scan()
+├── boundary_detection.py — spinodal_boundary_binary(), spinodal_temperature_binary(), ...
+├── coherent_spinodal.py — coherent_hessian(), coherent_stability_at_point(), ...
+├── validation.py        — finite_difference_hessian(), compare_hessians()
+├── plotting.py          — Matplotlib visualisation helpers
+├── tests/
+│   ├── conftest.py
+│   ├── test_eigenanalysis.py
+│   ├── test_chemical_hessian.py
+│   ├── test_regular_solution.py
+│   ├── test_spinodal_boundaries.py
+│   └── test_batch_consistency.py
+└── examples/
+    ├── regular_solution.py   — binary A-B validation (Ω = 20 kJ/mol)
+    └── hf_nb_ti_v.py         — Hf-Nb-Ti-V BCC stability map (Kunselman 2026, §6.3)
+```
+
+---
+
+## Quick Start
+
+### Binary regular-solution validation
+
+```python
+from spinodal.examples.regular_solution import run_validation
+result = run_validation()          # prints table and asserts max error < 1 K
+```
+
+### Single-point stability
 
 ```python
 from pycalphad import Database, variables as v
-from spinodal import chemical_hessian, min_eigenvalue, stability_map
+from spinodal import stability_at_point
 
-dbf = Database("CrFe-18Jac.tdb")
-components = ["CR", "FE", "VA"]
-phase = "BCC_A2"
+dbf = Database("my_system.tdb")
+result = stability_at_point(
+    dbf, ["A", "B", "C", "VA"], "BCC_A2",
+    T=1000.0, P=101325.0,
+    composition_dict={"A": 0.3, "B": 0.4},
+)
+print(result["min_eigenvalue"])   # negative → spinodally unstable
+```
 
-# Chemical Hessian at a single point
-conds = {v.T: 800.0, v.P: 101_325.0, v.X("CR"): 0.4}
-H, indep_comps, dep_comp = chemical_hessian(dbf, components, phase, conds)
-lam = min_eigenvalue(H)
-print(f"λ_min = {lam/1000:.2f} kJ/mol  ({'spinodal' if lam < 0 else 'stable'})")
+### Binary spinodal curve
 
-# 2D spinodal map over (x, T) grid
+```python
 import numpy as np
-x_arr = np.linspace(0.05, 0.95, 60)
-T_arr = np.linspace(400.0, 1100.0, 40)
-grid = stability_map(dbf, components, phase, "CR", x_arr, T_arr)
-# grid[j, i] = λ_min at (x_arr[i], T_arr[j]); spinodal where grid < 0
+from spinodal import binary_spinodal_scan
+from spinodal.boundary_detection import spinodal_temperature_binary
+
+x_values = np.linspace(0.1, 0.9, 50)
+T_sp = [
+    spinodal_temperature_binary(dbf, comps, phase, x, "B", P, T_lo=400, T_hi=1800)
+    for x in x_values
+]
 ```
 
-## License
+### Coherent Hessian
 
-Distributed under the GNU General Public License v3 or later.
-See [`LICENSE`](LICENSE) for details.
+```python
+from spinodal import coherent_stability_at_point
 
-## Citation
-
-If you use `spinodal` in published work, please cite:
-
-> Katz, C. (2026). *spinodal-analysis: CALPHAD spinodal decomposition analysis via Jansson
-> chemical Hessian*. GitHub. https://github.com/ichasekatz/spinodal-analysis.
-> DOI: 10.5281/zenodo.XXXXXXX
-
-```bibtex
-@software{katz_spinodal_2026,
-  author    = {Katz, Chase},
-  title     = {spinodal: CALPHAD spinodal decomposition analysis via Jansson chemical Hessian},
-  year      = {2026},
-  url       = {https://github.com/ichasekatz/spinodal-analysis},
-  doi       = {10.5281/zenodo.XXXXXXX},
-  version   = {0.1.0},
-}
+result = coherent_stability_at_point(
+    dbf, components, "BCC_A2",
+    T=800.0, P=101325.0,
+    composition_dict={"HF": 0.25, "NB": 0.25, "TI": 0.25},
+    eta={"HF": 0.012, "NB": 0.005, "TI": 0.003, "V": -0.008},
+    E=100e9, V_m=1.4e-5, nu=0.33,
+)
+print(result["stable_chem"], result["stable_coh"])
 ```
 
-The analytical Jansson derivative approach is described in:
+---
 
-> Kunselman, C.J. (2026). *Applications of Analytic Derivatives at Equilibrium
-> for CALPHAD Models*. PhD Dissertation, Texas A&M University, Ch. 6.
+## Running Tests
+
+```bash
+cd spinodal
+pytest tests/ -v
+```
+
+---
+
+## Requirements
+
+- Python ≥ 3.11
+- pycalphad (branch `second-order-jansson-tt`) — provides `fixed_component_differential`
+- numpy, scipy, matplotlib
+
+---
+
+## References
+
+- Kunselman, C.J. (2026). *Applications of Analytic Derivatives at Equilibrium
+  for CALPHAD Models*. PhD Dissertation, Texas A&M University, Ch. 6.
+- Cahn, J.W. (1961). On spinodal decomposition. *Acta Metall.* 9, 795–801.
+- Sundman, B. et al. (2015). *Calphad* 51, 1–10 (Jansson derivative foundation).
+- Kadirvel, K. et al. (2024). Gauge-invariant eigenanalysis framework.
+- Tandoc, C. et al. (2023). Bond-based BCC lattice parameter model.

@@ -28,7 +28,8 @@ import tempfile
 from pathlib import Path
 
 import numpy as np
-from pycalphad import Database, variables as v
+from pycalphad import Database
+from pycalphad import variables as v
 from scipy.optimize import brentq
 
 from spinodal.hessian import chemical_hessian

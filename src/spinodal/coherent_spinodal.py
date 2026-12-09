@@ -67,10 +67,14 @@ def elastic_correction_matrix(
 
     for comp in indep_components:
         if comp.upper() not in {k.upper() for k in eta}:
-            raise DependentComponentError(f"eta missing for component '{comp}'. Available: {list(eta)}")
+            raise DependentComponentError(
+                f"eta missing for component '{comp}'. "
+                f"Available: {list(eta)}"
+            )
 
     eta_vec = np.array(
-        [eta[next(k for k in eta if k.upper() == comp.upper())] for comp in indep_components],
+        [eta[next(k for k in eta if k.upper() == comp.upper())]
+         for comp in indep_components],
         dtype=float,
     )
     C = prefactor * np.outer(eta_vec, eta_vec)
@@ -112,7 +116,9 @@ def coherent_hessian(
         indep_components (list[str]): Component names for rows/columns.
         dep_component (str): Dependent component used.
     """
-    H_chem, indep_components, dep_component = chemical_hessian(dbf, components, phase_name, conds, dep_component)
+    H_chem, indep_components, dep_component = chemical_hessian(
+        dbf, components, phase_name, conds, dep_component
+    )
     C = elastic_correction_matrix(indep_components, dep_component, eta, E, V_m, nu)
     H_coh = H_chem + C
     return H_chem, H_coh, indep_components, dep_component
@@ -169,7 +175,9 @@ def coherent_stability_at_point(
     conds.update({v.X(comp): frac for comp, frac in composition_dict.items()})
 
     try:
-        H_chem, H_coh, indep_comps, dep = coherent_hessian(dbf, components, phase_name, conds, eta, E, V_m, nu, dep_component)
+        H_chem, H_coh, indep_comps, dep = coherent_hessian(
+            dbf, components, phase_name, conds, eta, E, V_m, nu, dep_component
+        )
         min_ec = min_eigenvalue(H_chem)
         min_ecoh = min_eigenvalue(H_coh)
         n_neg_c = n_negative_eigenvalues(H_chem)
@@ -189,8 +197,6 @@ def coherent_stability_at_point(
             "error": None,
         }
     except (EquilibriumConvergenceError, SpinodallHessianError, DependentComponentError) as exc:
-        import numpy as np  # noqa: PLC0415
-
         return {
             "H_chem": None,
             "H_coh": None,

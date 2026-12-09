@@ -23,15 +23,17 @@ PARAMETER G(LIQUID,B;0) 298.15 0; 6000 N !
 PARAMETER G(LIQUID,A,B;0) 298.15 +2.00000E+04; 6000 N !
 """
 
-OMEGA = 20_000.0  # J/mol
+OMEGA = 20_000.0          # J/mol
 GAS_CONSTANT = 8.314462618  # J/(mol·K)
-T_CRITICAL = OMEGA / (2.0 * GAS_CONSTANT)  # ≈ 1202.6 K
+T_CRITICAL = OMEGA / (2.0 * GAS_CONSTANT)   # ≈ 1202.6 K
 
 
 @pytest.fixture(scope="session")
 def reg_sol_dbf() -> Database:
     """Load the A-B regular-solution database (session scope: loaded once)."""
-    with tempfile.NamedTemporaryFile(mode="w", suffix=".tdb", delete=False, dir=tempfile.gettempdir()) as fh:
+    with tempfile.NamedTemporaryFile(
+        mode="w", suffix=".tdb", delete=False, dir=tempfile.gettempdir()
+    ) as fh:
         fh.write(_REG_SOL_TDB)
         tdb_path = Path(fh.name)
     return Database(str(tdb_path))

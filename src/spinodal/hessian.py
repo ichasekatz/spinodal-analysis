@@ -23,6 +23,7 @@ from pycalphad.core.minimizer import fixed_component_differential  # type: ignor
 from ._exceptions import (
     ComponentIndexError,
     DependentComponentError,
+    EquilibriumConvergenceError,
     SpinodallHessianError,
 )
 
@@ -67,6 +68,13 @@ def _build_single_phase_state(
     wks = Workspace(dbf, effective_components, [phase_name], effective_conds)
     all_compsets = wks.get_composition_sets()
 
+    if not all_compsets:
+        raise EquilibriumConvergenceError(
+            f"Workspace returned no composition sets for phase '{phase_name}' "
+            f"at conditions {conds}. The equilibrium may have failed to converge "
+            f"(e.g. at a critical point where G''=0)."
+        )
+
     # Inside the spinodal region the global minimizer splits the phase into
     # multiple composition sets (common-tangent endpoints).  Spinodal analysis
     # requires the *constrained* single-phase chemical potentials at the
@@ -87,32 +95,36 @@ def _build_single_phase_state(
         if s.startswith("X_"):
             x_prescribed[s[2:].upper()] = float(np.asarray(val).flat[0])
 
-    # Build the full site-fraction vector in constituent order.
-    constituents = [[str(c) for c in sublat] for sublat in dbf.phases[phase_name].constituents]  # type: ignore[union-attr]
+    # Build the site-fraction vector in phase_record.variables order.
+    # cs.update() and fixed_component_differential use the phase_record variable
+    # ordering (alphabetical within each sublattice), NOT the TDB constituent
+    # declaration order.  Using TDB order produces reversed site fracs for phases
+    # where the TDB lists constituents in non-alphabetical sequence.
+    pyr_variables = list(target_cs.phase_record.variables)
     site_fracs: list[float] = []
-    for sublat in constituents:
-        nonva = [c for c in sublat if c.upper() != "VA"]
-        # Pure-VA sublattice (interstitial vacancy model): y_VA = 1.0 always.
-        if not nonva:
-            for _ in sublat:
-                site_fracs.append(1.0)
-            continue
-        dep_sf = None  # dependent constituent (not in X conditions)
-        for const in sublat:
-            if const.upper() == "VA":
-                # Mixed sublattice with real atoms + VA: VA fraction is not
-                # prescribed; set to 0.0 as an initial placeholder (overridden
-                # by dep_sf logic below if VA is the dependent constituent).
-                site_fracs.append(0.0)
-            elif const.upper() in x_prescribed:
-                site_fracs.append(x_prescribed[const.upper()])
-            else:
-                dep_sf = len(site_fracs)
-                site_fracs.append(0.0)
-        # Assign the remaining fraction to the dependent constituent
-        if dep_sf is not None:
-            x_sum = sum(x_prescribed.get(c.upper(), 0.0) for c in nonva if c.upper() in x_prescribed)
-            site_fracs[dep_sf] = max(0.0, 1.0 - x_sum)
+    dep_positions: list[tuple[int, int]] = []  # (site_fracs index, sublat idx)
+    for i, var in enumerate(pyr_variables):
+        parts = str(var).split(",")
+        comp_name = parts[-1].rstrip(")")
+        sublat_idx = int(parts[1])
+        if comp_name.upper() == "VA":
+            site_fracs.append(1.0)
+        elif comp_name.upper() in x_prescribed:
+            site_fracs.append(x_prescribed[comp_name.upper()])
+        else:
+            dep_positions.append((i, sublat_idx))
+            site_fracs.append(0.0)
+
+    # Dependent site fraction = 1 − Σ(prescribed fracs in same sublattice)
+    for dep_i, dep_sublat in dep_positions:
+        prescribed_sum = sum(
+            site_fracs[j]
+            for j, var in enumerate(pyr_variables)
+            if int(str(var).split(",")[1]) == dep_sublat
+            and j != dep_i
+            and str(var).split(",")[-1].rstrip(")").upper() != "VA"
+        )
+        site_fracs[dep_i] = max(0.0, 1.0 - prescribed_sum)
 
     T_val = float(np.asarray(effective_conds.get(v.T, 298.15)).flat[0])
     P_val = float(np.asarray(effective_conds.get(v.P, 101325.0)).flat[0])

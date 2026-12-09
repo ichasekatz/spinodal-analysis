@@ -34,6 +34,7 @@ import warnings
 from pathlib import Path
 
 import matplotlib
+
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
@@ -44,9 +45,9 @@ warnings.filterwarnings("ignore")
 
 from pycalphad import Database, calculate
 from pycalphad import variables as v
-from pycalphad.core.minimizer import fixed_component_differential
-from spinodal.hessian import chemical_hessian, _build_single_phase_state
+
 from spinodal._exceptions import EquilibriumConvergenceError, SpinodallHessianError
+from spinodal.hessian import chemical_hessian
 
 _FIG_DIR = _HERE.parent / "figures"
 _TDB_CACHE = Path(__file__).resolve().parent / "_orchid_tdb_cache"
@@ -211,7 +212,7 @@ def plot_validation(name, x_arr, T_arr, gA, gB, sigma_T_min=None):
     if sigma_T_min:
         ax.axhline(sigma_T_min, color="orange", lw=1.5, ls="--")
     ax.legend(fontsize=7, loc="lower center")
-    ax.set_title(f"(A)−(B): residual\n≈0 everywhere ⟹ Jansson correct", fontsize=9)
+    ax.set_title("(A)−(B): residual\n≈0 everywhere ⟹ Jansson correct", fontsize=9)
     ax.set_xlabel(f"x_{solute}", fontsize=9)
     ax.set_ylabel("T (K)", fontsize=9)
 

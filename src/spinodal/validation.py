@@ -78,7 +78,9 @@ def finite_difference_hessian(
     """
     from pycalphad import variables as v
 
-    H_jan, indep_components, dep_component = chemical_hessian(dbf, components, phase_name, conds, dep_component)
+    H_jan, indep_components, dep_component = chemical_hessian(
+        dbf, components, phase_name, conds, dep_component
+    )
     n = len(indep_components)
 
     _, _, _, eff_comps = _build_single_phase_state(dbf, components, phase_name, conds)
@@ -148,8 +150,12 @@ def compare_hessians(
             - ``indep_components`` (list[str]): Component names.
             - ``dep_component`` (str): Dependent component used.
     """
-    H_jan, indep_components, dep_component = chemical_hessian(dbf, components, phase_name, conds, dep_component)
-    H_fd, _, _ = finite_difference_hessian(dbf, components, phase_name, conds, dep_component, h=h, scheme=scheme)
+    H_jan, indep_components, dep_component = chemical_hessian(
+        dbf, components, phase_name, conds, dep_component
+    )
+    H_fd, _, _ = finite_difference_hessian(
+        dbf, components, phase_name, conds, dep_component, h=h, scheme=scheme
+    )
     abs_diff = np.abs(H_jan - H_fd)
     denom = np.maximum(np.abs(H_jan), 1.0)
     rel_diff = abs_diff / denom

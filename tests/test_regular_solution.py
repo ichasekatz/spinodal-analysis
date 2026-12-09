@@ -21,7 +21,9 @@ class TestAnalyticalSpinodal:
 
     def test_symmetry(self) -> None:
         for x in [0.1, 0.2, 0.3, 0.4]:
-            assert analytical_spinodal_T(x) == pytest.approx(analytical_spinodal_T(1.0 - x), rel=1e-10)
+            assert analytical_spinodal_T(x) == pytest.approx(
+                analytical_spinodal_T(1.0 - x), rel=1e-10
+            )
 
     def test_zero_at_endpoints(self) -> None:
         assert analytical_spinodal_T(0.0) == pytest.approx(0.0)
@@ -40,7 +42,9 @@ class TestNumericalSpinodal:
         T_hi = min(_t_critical * 1.5, T_ana * 1.5)
         T_num = find_spinodal_T(dbf, x_b, T_lo, T_hi)
         assert T_num is not None, f"No spinodal found at x_B={x_b}"
-        assert abs(T_num - T_ana) < 1.0, f"x_B={x_b}: |T_num - T_ana| = {abs(T_num - T_ana):.3f} K > 1 K"
+        assert abs(T_num - T_ana) < 1.0, (
+            f"x_B={x_b}: |T_num - T_ana| = {abs(T_num - T_ana):.3f} K > 1 K"
+        )
 
     def test_no_spinodal_above_critical(self, dbf) -> None:
         T_above = _t_critical * 1.5
@@ -54,12 +58,17 @@ class TestNumericalSpinodal:
 class TestRunValidation:
     def test_full_validation_passes(self) -> None:
         result = run_validation(tolerance_K=1.0)
-        assert result["passed"], f"run_validation failed: max_error = {result['max_error']:.3f} K"
+        assert result["passed"], (
+            f"run_validation failed: max_error = {result['max_error']:.3f} K"
+        )
 
     def test_result_keys(self) -> None:
         result = run_validation(x_values=np.array([0.3, 0.5, 0.7]))
-        assert set(result.keys()) >= {"x", "T_analytical", "T_numerical", "errors", "max_error", "passed"}
+        assert set(result.keys()) >= {"x", "T_analytical", "T_numerical", "errors",
+                                       "max_error", "passed"}
 
     def test_all_numerical_finite(self) -> None:
         result = run_validation(x_values=np.linspace(0.15, 0.85, 7))
-        assert np.all(np.isfinite(result["T_numerical"])), "Some spinodal temperatures could not be found"
+        assert np.all(np.isfinite(result["T_numerical"])), (
+            "Some spinodal temperatures could not be found"
+        )

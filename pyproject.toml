@@ -43,7 +43,9 @@ force-exclude = true
 select = ["A", "B", "C4", "D", "E", "ERA", "F", "FA", "I", "ICN", "N", "PL", "PTH", "Q", "SIM", "TC", "UP", "W"]
 ignore = [
     "E501",
+    "PLR0912",   # too-many-branches (complex numerical solvers and figure generators)
     "PLR0913",   # too-many-arguments (keyword-only signature pattern)
+    "PLR0915",   # too-many-statements (complex numerical solvers and figure generators)
     "PLR0917",   # too-many-positional-arguments (physics APIs have many params)
     "PLR2004",
     "N802",      # function-name-uppercase (e.g. test_something_H)
@@ -63,7 +65,10 @@ pydocstyle.convention = "google"
 # Example scripts: matplotlib.use() must precede pyplot import (E402),
 # matplotlib aliasing is optional (ICN001), dict() literals are fine (C408),
 # PLC0415 covers deferred imports used for the same reason as E402.
-"src/spinodal/examples/*.py" = ["E402", "ICN001", "C408", "PLC0415", "D103", "PLR0915", "F841"]
+"src/spinodal/examples/*.py" = ["E402", "ICN001", "C408", "PLC0415", "D103", "F841"]
+"examples/*.py" = ["E402", "ICN001", "C408", "PLC0415", "D103", "F841"]
+"examples/__init__.py" = ["D104"]
+"tests/__init__.py" = ["D104"]
 
 [tool.ruff.format]
 quote-style = "double"

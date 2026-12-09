@@ -17,6 +17,7 @@ import warnings
 from pathlib import Path
 
 import matplotlib
+
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
@@ -25,11 +26,13 @@ _HERE = Path(__file__).resolve().parent
 
 warnings.filterwarnings("ignore")
 
-from pycalphad import Database, variables as v
+from pycalphad import Database
+from pycalphad import variables as v
 from pycalphad.plot.binary.map import map_binary
-from spinodal.hessian import chemical_hessian
-from spinodal.eigenanalysis import min_eigenvalue
+
 from spinodal._exceptions import EquilibriumConvergenceError, SpinodallHessianError
+from spinodal.eigenanalysis import min_eigenvalue
+from spinodal.hessian import chemical_hessian
 
 _FIG_DIR = _HERE.parent / "figures"
 _TDB_CACHE = Path(__file__).resolve().parent / "_orchid_tdb_cache"
@@ -179,7 +182,7 @@ def plot_system(
 
     # Phase diagram boundaries (solvus / phase field limit)
     if x_bnd:
-        ax.scatter(x_bnd, T_bnd, s=4, c='black', zorder=2, label='Phase boundary (map_binary)')
+        ax.scatter(x_bnd, T_bnd, s=4, c="black", zorder=2, label="Phase boundary (map_binary)")
 
     # Spinodal: zero contour of eigenvalue grid
     XX, TT = np.meshgrid(x_scan, T_arr)
@@ -188,31 +191,31 @@ def plot_system(
     cs_line = None
     try:
         cs_line = ax.contour(XX, TT, grid_plot / 1000, levels=[0],
-                             colors='red', linewidths=2.5, zorder=4)
-        ax.plot([], [], 'r-', lw=2.5, label='Spinodal — this work (Jansson Hessian)')
+                             colors="red", linewidths=2.5, zorder=4)
+        ax.plot([], [], "r-", lw=2.5, label="Spinodal — this work (Jansson Hessian)")
     except Exception:
         pass
 
     # Literature reference points
     if lit:
-        ax.scatter(lit["x"], lit["T"], c='blue', s=50, zorder=5, marker='^',
+        ax.scatter(lit["x"], lit["T"], c="blue", s=50, zorder=5, marker="^",
                    label=f'Spinodal — {lit["ref"]}')
         ax.text(0.02, 0.02,
                 f'Blue = {lit["ref"]} (same TDB)\n'
                 r'Red $\equiv$ blue if code correct; offset = digitization ±5K',
-                transform=ax.transAxes, fontsize=7, va='bottom',
-                color='navy', bbox=dict(boxstyle='round', fc='lightyellow', alpha=0.8))
+                transform=ax.transAxes, fontsize=7, va="bottom",
+                color="navy", bbox=dict(boxstyle="round", fc="lightyellow", alpha=0.8))
 
     # Fe-Cr: sigma eutectoid marker
     if name == "Fe-Cr":
-        ax.axhline(788.4, color='orange', lw=1.5, ls='--', alpha=0.9, zorder=3,
-                   label='σ eutectoid (788 K) — lower T excluded')
-        ax.text(0.68, 795, 'BCC+BCC+σ below', color='orange', fontsize=8, va='bottom')
+        ax.axhline(788.4, color="orange", lw=1.5, ls="--", alpha=0.9, zorder=3,
+                   label="σ eutectoid (788 K) — lower T excluded")
+        ax.text(0.68, 795, "BCC+BCC+σ below", color="orange", fontsize=8, va="bottom")
 
     ax.set_xlabel(f"x_{solute}", fontsize=11)
     ax.set_ylabel("T  (K)", fontsize=11)
     ax.set_title(f"{name}  —  {phase_name}\nPhase diagram + spinodal overlay", fontsize=11)
-    ax.legend(fontsize=8.5, loc='upper right' if name == 'Cu-Co' else 'lower center')
+    ax.legend(fontsize=8.5, loc="upper right" if name == "Cu-Co" else "lower center")
     ax.grid(True, alpha=0.25)
 
     # ── Right panel: eigenvalue heat map + spinodal/literature ΔT ────────────
@@ -223,19 +226,19 @@ def plot_system(
     vmax = np.nanpercentile(np.abs(grid_kj[valid]), 95) if valid.any() else 1.0
     vmax = max(vmax, 0.1)
     tc = ax2.contourf(XX, TT, grid_kj, levels=20,
-                      cmap='RdBu_r', vmin=-vmax, vmax=vmax)
-    ax2.contour(XX, TT, grid_kj, levels=[0], colors='k', linewidths=1.5)
+                      cmap="RdBu_r", vmin=-vmax, vmax=vmax)
+    ax2.contour(XX, TT, grid_kj, levels=[0], colors="k", linewidths=1.5)
     cb = fig.colorbar(tc, ax=ax2)
     cb.set_label("λ_min  (kJ mol⁻¹)", fontsize=9)
 
     # Overlay literature spinodal on heatmap to show agreement
     if lit:
-        ax2.scatter(lit["x"], lit["T"], c='blue', s=50, zorder=5, marker='^',
+        ax2.scatter(lit["x"], lit["T"], c="blue", s=50, zorder=5, marker="^",
                     label=f'{lit["ref"]}')
-        ax2.legend(fontsize=8.5, loc='lower center')
+        ax2.legend(fontsize=8.5, loc="lower center")
 
     if name == "Fe-Cr":
-        ax2.axhline(788.4, color='orange', lw=1.5, ls='--', alpha=0.9)
+        ax2.axhline(788.4, color="orange", lw=1.5, ls="--", alpha=0.9)
 
     ax2.set_xlabel(f"x_{solute}", fontsize=11)
     ax2.set_ylabel("T  (K)", fontsize=11)
