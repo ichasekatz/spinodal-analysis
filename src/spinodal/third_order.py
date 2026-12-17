@@ -277,7 +277,7 @@ def _hessian_scalar_at(
     indep_name: str,
     x_b: float,
     T: float,
-    dep_component: str,
+    dep_component: str | None,
 ) -> float:
     """Return the scalar (1×1) chemical Hessian for a binary at (x, T).
 
