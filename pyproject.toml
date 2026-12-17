@@ -67,6 +67,7 @@ pydocstyle.convention = "google"
 # PLC0415 covers deferred imports used for the same reason as E402.
 "src/spinodal/examples/*.py" = ["E402", "ICN001", "C408", "PLC0415", "D103", "F841"]
 "examples/*.py" = ["E402", "ICN001", "C408", "PLC0415", "D103", "F841"]
+"scripts/*.py" = ["E402", "ICN001", "C408", "PLC0415", "D103", "D100", "F841"]
 "examples/__init__.py" = ["D104"]
 "tests/__init__.py" = ["D104"]
 
