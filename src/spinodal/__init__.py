@@ -8,6 +8,7 @@ eigenvalue problem H v = lambda G v in composition simplex space.
 
 Modules:
     hessian: Chemical Hessian via fixed_component_differential.
+    third_order: G''' tensor, critical-point detection, eigenvalue derivatives.
     eigenanalysis: Gauge-invariant eigenanalysis of the Hessian.
     stability_map: Grid scan for spinodal stability maps.
 
@@ -39,6 +40,13 @@ from .eigenanalysis import (
     n_negative_eigenvalues,
 )
 from .hessian import chemical_hessian
+from .third_order import (
+    chemical_hessian_derivative,
+    chemical_hessian_derivative_analytical,
+    critical_point_binary,
+    directional_third_derivative,
+    hessian_eigenvalue_derivative,
+)
 from .spinodal_newton import (
     spinodal_at_temperature,
     spinodal_curve_newton,
@@ -56,6 +64,12 @@ from .third_order import (
 __all__ = [
     # hessian
     "chemical_hessian",
+    # third-order / critical point
+    "chemical_hessian_derivative",
+    "chemical_hessian_derivative_analytical",
+    "critical_point_binary",
+    "directional_third_derivative",
+    "hessian_eigenvalue_derivative",
     # eigenanalysis
     "composition_metric",
     "gauge_invariant_eig",
