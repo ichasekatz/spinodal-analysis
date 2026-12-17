@@ -44,6 +44,7 @@ from .third_order import (
     chemical_hessian_derivative,
     chemical_hessian_derivative_analytical,
     critical_point_binary,
+    critical_point_multicomponent,
     directional_third_derivative,
     hessian_eigenvalue_derivative,
 )
@@ -52,14 +53,6 @@ from .spinodal_newton import (
     spinodal_curve_newton,
 )
 from .stability_map import binary_spinodal_scan, stability_at_point, stability_map
-from .third_order import (
-    chemical_hessian_derivative,
-    chemical_hessian_derivative_analytical,
-    critical_point_binary,
-    critical_point_multicomponent,
-    directional_third_derivative,
-    hessian_eigenvalue_derivative,
-)
 
 __all__ = [
     # hessian
@@ -68,6 +61,7 @@ __all__ = [
     "chemical_hessian_derivative",
     "chemical_hessian_derivative_analytical",
     "critical_point_binary",
+    "critical_point_multicomponent",
     "directional_third_derivative",
     "hessian_eigenvalue_derivative",
     # eigenanalysis
@@ -90,13 +84,6 @@ __all__ = [
     "elastic_correction_matrix",
     "coherent_hessian",
     "coherent_stability_at_point",
-    # third-order derivatives and critical points
-    "chemical_hessian_derivative",
-    "chemical_hessian_derivative_analytical",
-    "directional_third_derivative",
-    "hessian_eigenvalue_derivative",
-    "critical_point_binary",
-    "critical_point_multicomponent",
     # exceptions
     "EquilibriumConvergenceError",
     "DependentComponentError",
