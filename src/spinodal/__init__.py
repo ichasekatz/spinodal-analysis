@@ -40,6 +40,11 @@ from .eigenanalysis import (
     n_negative_eigenvalues,
 )
 from .hessian import chemical_hessian
+from .spinodal_newton import (
+    spinodal_at_temperature,
+    spinodal_curve_newton,
+)
+from .stability_map import binary_spinodal_scan, stability_at_point, stability_map
 from .third_order import (
     chemical_hessian_derivative,
     chemical_hessian_derivative_analytical,
@@ -48,11 +53,6 @@ from .third_order import (
     directional_third_derivative,
     hessian_eigenvalue_derivative,
 )
-from .spinodal_newton import (
-    spinodal_at_temperature,
-    spinodal_curve_newton,
-)
-from .stability_map import binary_spinodal_scan, stability_at_point, stability_map
 
 __all__ = [
     # hessian

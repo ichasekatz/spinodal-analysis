@@ -18,9 +18,11 @@ import tempfile
 from pathlib import Path
 
 import numpy as np
+import pycalphad.variables as pv
 import pytest
 from pycalphad import Database
 
+from spinodal.eigenanalysis import composition_metric, gauge_invariant_eig
 from spinodal.examples.regular_solution import (
     _components,
     _load_database,
@@ -28,8 +30,8 @@ from spinodal.examples.regular_solution import (
     _pressure,
     _t_critical,
     gas_constant,
-    omega,
 )
+from spinodal.hessian import chemical_hessian
 from spinodal.third_order import (
     chemical_hessian_derivative,
     chemical_hessian_derivative_analytical,
@@ -37,11 +39,6 @@ from spinodal.third_order import (
     directional_third_derivative,
     hessian_eigenvalue_derivative,
 )
-from spinodal.hessian import chemical_hessian
-from spinodal.eigenanalysis import gauge_invariant_eig, composition_metric
-
-import pycalphad.variables as pv
-
 
 # ── Nonsymmetric model fixtures ───────────────────────────────────────────────
 
