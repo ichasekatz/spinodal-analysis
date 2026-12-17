@@ -222,7 +222,7 @@ for dep in dep_choices:
         v = np.ones(n) / np.sqrt(n)
         val = float(np.einsum("ijk,i,j,k->", C, v, v, v))
         dir_vals[dep] = val
-    except Exception as e:
+    except Exception:
         dir_vals[dep] = float("nan")
 vals = [v for v in dir_vals.values() if np.isfinite(v)]
 spread = (max(vals) - min(vals)) / max(abs(np.mean(vals)), 1.0) * 100 if len(vals) > 1 else float("nan")
